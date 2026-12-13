@@ -35,6 +35,14 @@ export default {
                 return json({ error: "service_unavailable" }, 503);
             }
         }
+        if (url.pathname === "/api/ranking/cover") {
+            try {
+                return await rankingCover(request, env.DB, url);
+            } catch (error) {
+                console.error("Falha ao consultar capa do ranking", error.name);
+                return json({ error: "cover_unavailable" }, 503);
+            }
+        }
         if (url.pathname !== "/api/ranking") return json({ error: "not_found" }, 404);
         if (request.method !== "GET") {
             return json({ error: "method_not_allowed" }, 405, { Allow: "GET" });
@@ -47,7 +55,11 @@ export default {
         try {
             const now = Math.floor(Date.now() / 1000);
             const { results } = await env.DB.prepare(RANKING_QUERY).bind(now - seconds, now).all();
-            return json({ period, tracks: results }, 200, { "Cache-Control": "public, max-age=60" });
+            const tracks = results.map(track => {
+                const correction = catalogCorrection(track);
+                return correction ? { ...track, displayTitle: correction.title, displayArtist: correction.artist } : track;
+            });
+            return json({ period, tracks }, 200, { "Cache-Control": "public, max-age=60" });
         } catch (error) {
             console.error("Falha na consulta do ranking", error);
             return json({ error: "ranking_unavailable" }, 503);
@@ -202,4 +214,140 @@ async function deleteAccount(env, authUrl, accountId) {
     });
     if (!result.ok && result.status !== 404) return json({ error: "deletion_pending" }, 503);
     return json({ deleted: true });
+}
+
+const CATALOG_CORRECTIONS = new Map([
+    // https://linkco.re/Qqn84APv?lang=en
+    [JSON.stringify(["trickstarz", "trickstarz"]), {
+        title: "Trickstarz", artist: "Yu_Asahina",
+    }],
+    // https://www.sonymusic.co.jp/artist/yamazaru/discography/ESCL-4464
+    [JSON.stringify(["風 (kaze)", "naruto shippuden op"]), {
+        title: "風 (Kaze)", artist: "Yamazaru (山猿)", searchTitle: "風", searchArtist: "山猿",
+    }],
+]);
+
+function catalogCorrection(track) {
+    return CATALOG_CORRECTIONS.get(JSON.stringify([normalize(track.title), normalize(track.artist)]));
+}
+
+const MBID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+const COVER_INTERVAL = 1100;
+const COVER_AGENT = "NickBarRanking/1.0 ( https://github.com/nickbar-dev/NickBar/issues )";
+
+function catalogText(value) {
+    return typeof value === "string"
+        ? value.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "")
+            .replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+        : "";
+}
+
+function catalogCovers(data, track) {
+    const targetTitle = catalogText(track.title);
+    const targetArtist = catalogText(track.artist);
+    const choices = new Map();
+    const recordingsWithReleases = new Set();
+    if (!targetTitle || !targetArtist) return [];
+    for (const recording of data.recordings ?? []) {
+        const credit = recording["artist-credit"] ?? [];
+        const artist = credit.map(entry => (entry.name ?? entry.artist?.name ?? "") + (entry.joinphrase ?? "")).join("");
+        if (catalogText(recording.title) !== targetTitle || catalogText(artist) !== targetArtist) continue;
+        for (const release of recording.releases ?? []) {
+            const group = release["release-group"];
+            if (release.status && release.status !== "Official") continue;
+            const useGroup = MBID.test(group?.id);
+            const id = useGroup ? group.id : release.id;
+            if (!MBID.test(id)) continue;
+            const type = useGroup ? "release-group" : "release";
+            const kind = group?.["primary-type"];
+            const preferred = !group?.["secondary-types"]?.length && (kind === "Album" || kind === "Single");
+            const title = group?.title ?? release.title;
+            if (typeof title !== "string" || !title.trim()) continue;
+            if (!MBID.test(recording.id)) continue;
+            recordingsWithReleases.add(recording.id);
+            const key = type + "/" + id;
+            if (!choices.has(key)) choices.set(key, { type, id, title, preferred, date: release.date || "9999" });
+        }
+    }
+    if (recordingsWithReleases.size > 1) return [];
+    return Array.from(choices.values())
+        .sort((a, b) => Number(b.preferred) - Number(a.preferred) || a.date.localeCompare(b.date))
+        .slice(0, 3)
+        .map(({ type, id, title }) => ({ type, id, title }));
+}
+
+// Use a new cache key when matching rules or a reviewed credit change.
+async function lookupCover(db, track) {
+    const trackKey = JSON.stringify(["catalog-v2", normalize(track.title), normalize(track.artist)]);
+    const prior = await db.prepare(
+        "SELECT candidates FROM ranking_cover_cache WHERE track_key = ?1 AND expires_at > ?2",
+    ).bind(trackKey, Date.now()).first();
+    if (prior) return JSON.parse(prior.candidates);
+
+    // A reserva no D1 aplica o intervalo também quando o Worker roda em regiões diferentes.
+    const claimSlot = () => db.prepare(
+        "UPDATE ranking_cover_lookup_limit SET next_lookup_at = ?1 + ?2 WHERE id = 1 AND next_lookup_at <= ?1 RETURNING id",
+    ).bind(Date.now(), COVER_INTERVAL).first();
+    let slot = await claimSlot();
+    if (!slot) {
+        const delay = await db.prepare(
+            "SELECT next_lookup_at FROM ranking_cover_lookup_limit WHERE id = 1",
+        ).first();
+        const wait = (delay?.next_lookup_at ?? 0) - Date.now();
+        if (wait > COVER_INTERVAL) return null;
+        if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+        slot = await claimSlot();
+    }
+    if (!slot) return null;
+
+    const quote = value => '"' + value.replace(/["\\]/g, "\\$&") + '"';
+    const url = new URL("https://musicbrainz.org/ws/2/recording");
+    url.search = new URLSearchParams({
+        query: "recording:" + quote(track.title) + " AND artist:" + quote(track.artist),
+        fmt: "json",
+        limit: "10",
+    });
+    const response = await fetch(url.href, {
+        headers: { "User-Agent": COVER_AGENT, "Accept": "application/json" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(4500),
+    });
+    if (response.status === 429 || response.status === 503) {
+        const retry = Number(response.headers.get("Retry-After"));
+        const backoffMs = (retry > 0 ? retry : 30) * 1000;
+        await db.prepare(
+            "UPDATE ranking_cover_lookup_limit SET next_lookup_at = MAX(next_lookup_at, ?1) WHERE id = 1",
+        ).bind(Date.now() + backoffMs).run();
+    }
+    if (!response.ok) return null;
+    const choices = catalogCovers(await response.json(), track);
+    const ttl = choices.length ? 7 * 86_400_000 : 86_400_000;
+    await db.prepare(
+        "INSERT OR REPLACE INTO ranking_cover_cache (track_key, candidates, expires_at) VALUES (?1, ?2, ?3)",
+    ).bind(trackKey, JSON.stringify(choices), Date.now() + ttl).run();
+    return choices;
+}
+
+async function rankingCover(request, db, url) {
+    if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405, { Allow: "GET" });
+    }
+    const title = url.searchParams.get("title")?.trim();
+    const artist = url.searchParams.get("artist")?.trim();
+    if (!title || !artist || title.length > 160 || artist.length > 160) {
+        return json({ error: "invalid_track" }, 400);
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const { results } = await db.prepare(RANKING_QUERY).bind(now - PERIOD_SECONDS.get("30"), now).all();
+    const track = results.find(item => item.title === title && item.artist === artist);
+    if (!track) return json({ error: "track_not_found" }, 404);
+
+    const correction = catalogCorrection(track);
+    const candidates = await lookupCover(db, {
+        title: correction?.searchTitle ?? correction?.title ?? track.title,
+        artist: correction?.searchArtist ?? correction?.artist ?? track.artist,
+    });
+    if (!candidates) return json({ error: "cover_pending" }, 503, { "Retry-After": "2" });
+    return json({ candidates }, 200, { "Cache-Control": "public, max-age=300" });
 }
