@@ -21,6 +21,8 @@ signing.properties
 
 lyrics-catalog/faixas.json
 lyrics-catalog/faixas.sql
+/.wrangler/
+/cloudflare/soundcloud/.wrangler/
 lyrics-catalog/.wrangler/
 
 /app/release/

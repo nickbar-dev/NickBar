@@ -629,9 +629,10 @@ fun NowPlayingScreen(
     var showLoop by rememberSaveable { mutableStateOf(false) }
 
     // o visualizador só gasta CPU enquanto esta tela está aberta
-    DisposableEffect(Unit) {
-        PlayerHolder.visualizerShown = true
-        PlayerHolder.spectrum.enabled = true
+    val showVisualizer = vm.visualizerEnabled && !showLyrics
+    DisposableEffect(showVisualizer) {
+        PlayerHolder.visualizerShown = showVisualizer
+        PlayerHolder.spectrum.enabled = PlayerHolder.uiActive && showVisualizer
         onDispose {
             PlayerHolder.visualizerShown = false
             PlayerHolder.spectrum.enabled = false
@@ -695,13 +696,13 @@ fun NowPlayingScreen(
                         PlayerTrackDetails(vm, t)
                     }
                     Column(Modifier.weight(1.45f)) {
-                        Visualizer(vm, Modifier.fillMaxWidth().height(graphHeight))
+                        if (showVisualizer) Visualizer(vm, Modifier.fillMaxWidth().height(graphHeight))
                         PlayerTransport(vm, dur) { showSpeed = true }
                     }
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    Visualizer(vm, Modifier.fillMaxWidth().height(visualizerHeight))
+                    if (showVisualizer) Visualizer(vm, Modifier.fillMaxWidth().height(visualizerHeight))
                     BoxWithConstraints(
                         Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center,
@@ -806,10 +807,22 @@ private fun PlayerTrackDetails(vm: PlayerViewModel, t: Track?) {
             val status = when {
                 vm.onlinePlaybackError -> ui(R.string.nb_discover_play_error)
                 vm.buffering -> ui(R.string.nb_discover_buffering)
+                t.soundCloudUrn != null -> "SoundCloud"
                 else -> "Audius"
             }
             Text(status, color = Accent, fontSize = 12.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            val source = t.onlineSourceUrl?.let(android.net.Uri::parse)
+            if (t.soundCloudUrn != null && source != null && SoundCloudCatalog.isTrackPage(source)) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    SoundCloudLink({
+                        runCatching {
+                            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, source))
+                        }
+                    })
+                }
+            }
         } else {
             key(t.uri) { PlayerAudioInfo(vm, t) }
         }

@@ -1,5 +1,10 @@
 package com.example.nickbar
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -26,6 +32,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +49,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,10 +62,12 @@ import androidx.media3.common.util.UnstableApi
 private val gold = Color(0xFFF6CE72)
 private val silver = Color(0xFFCDD9E9)
 private val bronze = Color(0xFFE9AD88)
+private const val COMMUNITY_RANKING_URL = "https://nickbar-dev.github.io/ranking.html"
 
 @UnstableApi
 @Composable
 internal fun MostPlayedScreen(vm: PlayerViewModel, onBack: () -> Unit, onAdd: (Track) -> Unit) {
+    val context = LocalContext.current
     val ranking = vm.mostPlayed
     val tracks = remember(ranking) { ranking.map(PlayedTrack::track) }
     val leaderPlays = ranking.firstOrNull()?.plays ?: 1L
@@ -74,6 +84,21 @@ internal fun MostPlayedScreen(vm: PlayerViewModel, onBack: () -> Unit, onAdd: (T
             if (tracks.isNotEmpty()) {
                 TextButton(onClick = { vm.playFrom(tracks, tracks.first()) }) { Text(ui(R.string.nb_tocar_tudo), color = Accent) }
             }
+        }
+        OutlinedButton(
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+                .widthIn(max = 580.dp).fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp).heightIn(min = 48.dp),
+            border = BorderStroke(1.dp, Accent.copy(alpha = 0.6f)),
+            onClick = {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(COMMUNITY_RANKING_URL)))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, ui(R.string.nb_nenhum_navegador_disponivel), Toast.LENGTH_SHORT).show()
+                }
+            },
+        ) {
+            Text(ui(R.string.nb_open_community_ranking), color = Accent, textAlign = TextAlign.Center)
         }
         if (ranking.isEmpty()) {
             Hint(ui(R.string.nb_most_played_empty))

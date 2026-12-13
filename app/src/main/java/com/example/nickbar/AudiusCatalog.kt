@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 internal const val NICKBAR_DOWNLOAD_FOLDER = "Music/NickBar/"
 
-internal data class AudiusTrack(
+internal data class CatalogTrack(
     val id: String,
     val title: String,
     val artist: String,
@@ -28,7 +28,7 @@ internal data class AudiusTrack(
     val durationMs: Long,
 )
 
-internal data class AudiusPage(val tracks: List<AudiusTrack>, val nextOffset: Int?)
+internal data class CatalogPage(val tracks: List<CatalogTrack>, val nextOffset: Int?)
 
 internal object AudiusCatalog {
     private const val API = "https://api.audius.co/v1/tracks"
@@ -36,7 +36,7 @@ internal object AudiusCatalog {
     private const val AUDIO_HEADER_BYTES = 27 + 255 + 8
     private val trackId = Regex("[A-Za-z0-9]{1,32}")
 
-    suspend fun search(query: String, offset: Int = 0): AudiusPage = withContext(Dispatchers.IO) {
+    suspend fun search(query: String, offset: Int = 0): CatalogPage = withContext(Dispatchers.IO) {
         val pageSize = 30
         val url = Uri.parse("$API/search").buildUpon()
             .appendQueryParameter("query", query)
@@ -54,7 +54,7 @@ internal object AudiusCatalog {
                 item.optBoolean("is_unlisted") || !item.optBoolean("is_available", true)
             ) return@mapNotNull null
             val permalink = item.text("permalink").takeIf { it.startsWith("/") && !it.startsWith("//") }
-            AudiusTrack(
+            CatalogTrack(
                 id, title, artist, "https://audius.co" + permalink.orEmpty(),
                 canStream = item.allowsPublicStream(),
                 canDownload = item.publicDownload() != null,
@@ -66,8 +66,8 @@ internal object AudiusCatalog {
                 album = item.text("album_name"),
                 durationMs = item.optLong("duration").coerceIn(0, 86_400) * 1000L,
             )
-        }.distinctBy(AudiusTrack::id)
-        AudiusPage(tracks, (offset + results.length()).takeIf { results.length() == pageSize })
+        }.distinctBy(CatalogTrack::id)
+        CatalogPage(tracks, (offset + results.length()).takeIf { results.length() == pageSize })
     }
 
     suspend fun streamUrl(id: String): Uri = withContext(Dispatchers.IO) {
@@ -92,7 +92,7 @@ internal object AudiusCatalog {
 
     suspend fun download(
         context: Context,
-        item: AudiusTrack,
+        item: CatalogTrack,
         onProgress: suspend (Int?) -> Unit,
     ) = withContext(Dispatchers.IO) {
         val data = track(item.id)

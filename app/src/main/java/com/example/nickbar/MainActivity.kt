@@ -88,7 +88,8 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val updates by viewModels<NickBarUpdateModel>()
     private val playerModel by viewModels<PlayerViewModel>()
-    private var introRun by mutableIntStateOf(0)
+    private var showLaunchIntro by mutableStateOf(false)
+    private var updateRun by mutableIntStateOf(0)
     private var returningFromAppAction = false
 
     override fun attachBaseContext(base: android.content.Context) {
@@ -97,7 +98,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) introRun = 1
+        showLaunchIntro = savedInstanceState == null
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -109,7 +110,7 @@ class MainActivity : ComponentActivity() {
         RankingAccount.handleCallback(intent?.data)
         setContent {
             PurpleTheme {
-                NickBarStartup(updates, introRun) { ready ->
+                NickBarStartup(updates, showLaunchIntro, updateRun) { ready ->
                     App(vm = playerModel, ready = ready, onCheckUpdate = updates::check)
                 }
             }
@@ -134,7 +135,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onRestart() {
         super.onRestart()
-        if (!returningFromAppAction) introRun = introRun.coerceAtLeast(1) + 1
+        if (!returningFromAppAction) updateRun++
     }
 
     override fun onResume() {
@@ -153,6 +154,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        showLaunchIntro = false
         PlayerHolder.playbackPreferences.save()
         PlayerHolder.uiActive = false
         PlayerHolder.spectrum.enabled = false

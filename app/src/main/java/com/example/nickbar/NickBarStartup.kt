@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
@@ -42,7 +41,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,46 +60,44 @@ import java.io.File
 @Composable
 internal fun NickBarStartup(
     updates: NickBarUpdateModel,
-    introRun: Int,
+    showLaunchIntro: Boolean,
+    updateRun: Int,
     screen: @Composable (ready: Boolean) -> Unit,
 ) {
-    var showIntro by remember(introRun) { mutableStateOf(introRun != 0) }
-    var ready by remember(introRun) { mutableStateOf(introRun == 0) }
-    var permissionsReady by rememberSaveable { mutableStateOf(introRun == 0) }
-    LaunchedEffect(showIntro, introRun) {
-        if (!showIntro) {
-            if (!ready) delay(180)
-            ready = true
-            permissionsReady = true
+    var introFinished by remember { mutableStateOf(false) }
+    val showIntro = showLaunchIntro && !introFinished
+    LaunchedEffect(showIntro) {
+        if (showIntro) {
+            // Dismiss even if the animation's frame clock pauses.
+            delay(850)
+            introFinished = true
         }
     }
-    LaunchedEffect(ready, introRun) {
-        if (ready && BuildConfig.GITHUB_UPDATES) {
+    LaunchedEffect(showIntro, updateRun) {
+        if (!showIntro && BuildConfig.GITHUB_UPDATES) {
             delay(950)
-            updates.checkOnOpen(reopened = introRun > 1)
+            updates.checkOnOpen(reopened = updateRun > 0)
         }
     }
 
     Box(Modifier.fillMaxSize()) {
-        screen(permissionsReady)
-        if (ready && BuildConfig.GITHUB_UPDATES) {
+        screen(!showIntro)
+        if (showIntro) {
+            BackHandler { introFinished = true }
+            Intro()
+        } else if (BuildConfig.GITHUB_UPDATES) {
             UpdateOverlay(updates, Modifier.align(Alignment.TopCenter))
-        }
-        AnimatedVisibility(visible = showIntro, exit = fadeOut(tween(180))) {
-            Intro { showIntro = false }
         }
     }
 }
 
 @Composable
-private fun Intro(onComplete: () -> Unit) {
+private fun Intro() {
     val rise = remember { Animatable(0f) }
     val shine = remember { Animatable(0f) }
-    BackHandler { onComplete() }
     LaunchedEffect(Unit) {
         rise.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
         shine.animateTo(1f, tween(410, easing = LinearEasing))
-        onComplete()
     }
     BoxWithConstraints(
         Modifier.fillMaxSize().background(Bg).safeDrawingPadding().pointerInput(Unit) {

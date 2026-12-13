@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +15,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -27,6 +33,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +66,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private class CatalogSearchState {
+    var term by mutableStateOf("")
+    var nextOffset by mutableStateOf<Int?>(null)
+    var searching by mutableStateOf(false)
+    var results by mutableStateOf(emptyList<CatalogTrack>())
+    var notice by mutableStateOf<Int?>(null)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @UnstableApi
 @Composable
 internal fun DiscoverScreen(
@@ -68,22 +86,28 @@ internal fun DiscoverScreen(
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
-    val resultsScroll = rememberLazyListState()
+    val audiusScroll = rememberLazyListState()
+    val soundCloudScroll = rememberLazyListState()
     val downloadsScroll = rememberLazyListState()
-    var query by rememberSaveable { mutableStateOf("") }
+    var audiusQuery by rememberSaveable { mutableStateOf("") }
+    var soundCloudQuery by rememberSaveable { mutableStateOf("") }
+    var soundCloudSelected by rememberSaveable { mutableStateOf(false) }
+    val soundCloud = SoundCloudCatalog.enabled && soundCloudSelected
     var showDownloads by rememberSaveable { mutableStateOf(false) }
     var downloadableOnly by rememberSaveable { mutableStateOf(false) }
     var filtersOpen by remember { mutableStateOf(false) }
-    var searchedTerm by remember { mutableStateOf("") }
-    var nextOffset by remember { mutableStateOf<Int?>(null) }
-    var searching by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf(emptyList<AudiusTrack>()) }
+    val audiusSearch = remember { CatalogSearchState() }
+    val soundCloudSearch = remember { CatalogSearchState() }
+    val catalog = if (soundCloud) soundCloudSearch else audiusSearch
+    val resultsScroll = if (soundCloud) soundCloudScroll else audiusScroll
+    val query = if (soundCloud) soundCloudQuery else audiusQuery
+    val provider = if (soundCloud) "SoundCloud" else "Audius"
     var downloads by remember { mutableStateOf(emptyList<Track>()) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var openingId by remember { mutableStateOf<String?>(null) }
     var playJob by remember { mutableStateOf<Job?>(null) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
-    var downloading by remember { mutableStateOf<AudiusTrack?>(null) }
+    var downloading by remember { mutableStateOf<CatalogTrack?>(null) }
     var progress by remember { mutableStateOf<Int?>(null) }
 
     suspend fun refreshDownloads() {
@@ -106,38 +130,39 @@ internal fun DiscoverScreen(
     }
 
     fun search(more: Boolean = false) {
-        val term = if (more) searchedTerm else query.trim()
-        val offset = if (more) (nextOffset ?: return) else 0
-        if (term.isBlank() || searching) return
+        val term = if (more) catalog.term else query.trim()
+        val offset = if (more) (catalog.nextOffset ?: return) else 0
+        if (term.isBlank() || catalog.searching) return
         focus.clearFocus()
         notice = null
+        catalog.notice = null
         if (!more) {
-            results = emptyList()
-            searchedTerm = ""
-            nextOffset = null
+            catalog.results = emptyList()
+            catalog.term = ""
+            catalog.nextOffset = null
             resultsScroll.requestScrollToItem(0)
         }
-        searching = true
+        catalog.searching = true
         scope.launch {
             try {
-                val page = AudiusCatalog.search(term, offset)
-                val previous = results
-                results = (previous + page.tracks).distinctBy(AudiusTrack::id)
-                searchedTerm = term
-                nextOffset = page.nextOffset?.takeIf { offset == 0 || results.size > previous.size }
+                val page = if (soundCloud) SoundCloudCatalog.search(term) else AudiusCatalog.search(term, offset)
+                val previous = catalog.results
+                catalog.results = (previous + page.tracks).distinctBy(CatalogTrack::id)
+                catalog.term = term
+                catalog.nextOffset = page.nextOffset?.takeIf { offset == 0 || catalog.results.size > previous.size }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                notice = R.string.nb_discover_search_error
+                catalog.notice = R.string.nb_discover_search_error
             } finally {
-                searching = false
+                catalog.searching = false
             }
         }
     }
 
-    fun play(item: AudiusTrack) {
+    fun play(item: CatalogTrack) {
         if (openingId != null) return
-        if (vm.current?.audiusId == item.id && !vm.onlinePlaybackError) {
+        if ((vm.current?.soundCloudUrn ?: vm.current?.audiusId) == item.id && !vm.onlinePlaybackError) {
             onOpenPlayer()
             return
         }
@@ -145,7 +170,8 @@ internal fun DiscoverScreen(
         openingId = item.id
         playJob = scope.launch {
             try {
-                vm.playAudius(item, AudiusCatalog.streamUrl(item.id))
+                val stream = if (soundCloud) SoundCloudCatalog.streamUrl(item.id) else AudiusCatalog.streamUrl(item.id)
+                vm.playCatalogTrack(item, stream, soundCloud)
                 onOpenPlayer()
             } catch (error: CancellationException) {
                 throw error
@@ -157,7 +183,7 @@ internal fun DiscoverScreen(
         }
     }
 
-    fun download(item: AudiusTrack) {
+    fun download(item: CatalogTrack) {
         if (downloading != null) return
         downloading = item
         progress = null
@@ -181,13 +207,30 @@ internal fun DiscoverScreen(
         }
     }
 
+    fun selectCatalog(useSoundCloud: Boolean) {
+        if (useSoundCloud != soundCloud || showDownloads) {
+            playJob?.cancel()
+            filtersOpen = false
+            notice = null
+        }
+        soundCloudSelected = useSoundCloud
+        showDownloads = false
+    }
+
     if (!active) return
-    val shown = if (downloadableOnly) results.filter(AudiusTrack::canDownload) else results
+    val shown = if (!soundCloud && downloadableOnly) catalog.results.filter(CatalogTrack::canDownload)
+        else catalog.results
     Column(Modifier.fillMaxSize()) {
-        Text(ui(R.string.nb_discover_title), color = TextMain, fontSize = 24.sp,
-            fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            DiscoverChip(ui(R.string.nb_discover_online), !showDownloads) { showDownloads = false }
+        AnimatedNickBarTitle(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            title = if (showDownloads) ui(R.string.nb_discover_downloaded) else provider,
+        )
+        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            DiscoverChip(if (SoundCloudCatalog.enabled) "Audius" else ui(R.string.nb_discover_online),
+                !showDownloads && !soundCloud) { selectCatalog(false) }
+            if (SoundCloudCatalog.enabled) {
+                DiscoverChip("SoundCloud", !showDownloads && soundCloud) { selectCatalog(true) }
+            }
             DiscoverChip(ui(R.string.nb_discover_downloaded), showDownloads) { showDownloads = true }
         }
         if (!showDownloads) {
@@ -200,7 +243,10 @@ internal fun DiscoverScreen(
             ) {
                 OutlinedTextField(
                     value = query,
-                    onValueChange = { query = it.take(120) },
+                    onValueChange = { value ->
+                        if (soundCloud) soundCloudQuery = value.take(120) else audiusQuery = value.take(120)
+                    },
+                    label = { Text(ui(R.string.nb_discover_search_provider, provider), maxLines = 1) },
                     placeholder = { Text(ui(R.string.nb_discover_query)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
@@ -209,11 +255,11 @@ internal fun DiscoverScreen(
                     keyboardActions = KeyboardActions(onSearch = { search() }),
                     trailingIcon = {
                         IconBtn(Ico.SEARCH, { search() },
-                            tint = if (query.isNotBlank() && !searching) Accent else TextDim,
+                            tint = if (query.isNotBlank() && !catalog.searching) Accent else TextDim,
                             modifier = Modifier.semantics { contentDescription = searchLabel })
                     },
                 )
-                Box {
+                if (!soundCloud) Box {
                     IconBtn(Ico.FILTER, { filtersOpen = true },
                         tint = if (downloadableOnly) Accent else TextDim,
                         modifier = Modifier.semantics { contentDescription = filterLabel })
@@ -269,29 +315,30 @@ internal fun DiscoverScreen(
                                 DiscoverTrackTitle(track.title, track.artist)
                             }
                         }
-                        TextButton(onClick = {
+                        DiscoverListenButton(onClick = {
                             vm.playFrom(downloads, track)
                             onOpenPlayer()
-                        }) {
-                            Text(ui(R.string.nb_discover_listen), color = Accent)
-                        }
+                        })
                     }
                 }
             } else {
-                if (searchedTerm.isEmpty() && !searching && notice == null) {
-                    item(key = "search-help") { Text(ui(R.string.nb_discover_search_help), color = TextDim) }
+                catalog.notice?.let { id ->
+                    item(key = "catalog-notice") { Text(ui(id), color = TextDim, fontSize = 13.sp) }
                 }
-                if (searchedTerm.isNotEmpty() && shown.isEmpty() && !searching) {
+                if (catalog.term.isNotEmpty() && shown.isEmpty() && !catalog.searching) {
                     item(key = "search-empty") {
-                        val message = if (downloadableOnly && results.isNotEmpty())
+                        val message = if (!soundCloud && downloadableOnly && catalog.results.isNotEmpty())
                             R.string.nb_discover_no_download_results else R.string.nb_discover_no_results
                         Text(ui(message), color = TextDim)
                     }
                 }
-                items(shown, key = AudiusTrack::id) { item ->
-                    val saved = downloads.firstOrNull { it.fileName.substringBeforeLast('.').endsWith(" [${item.id}]") }
-                    AudiusTrackCard(
+                items(shown, key = CatalogTrack::id) { item ->
+                    val saved = if (soundCloud) null else downloads.firstOrNull {
+                        it.fileName.substringBeforeLast('.').endsWith(" [${item.id}]")
+                    }
+                    CatalogTrackCard(
                         track = item,
+                        soundCloud = soundCloud,
                         opening = item.id == openingId,
                         playAvailable = openingId == null,
                         saved = saved != null,
@@ -313,13 +360,13 @@ internal fun DiscoverScreen(
                         },
                     )
                 }
-                if (searching) {
+                if (catalog.searching) {
                     item(key = "search-loading") {
                         Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(color = Accent)
                         }
                     }
-                } else if (nextOffset != null) {
+                } else if (catalog.nextOffset != null) {
                     item(key = "search-more") {
                         TextButton(onClick = { search(more = true) }) {
                             Text(ui(R.string.nb_discover_load_more), color = Accent)
@@ -365,8 +412,9 @@ private fun DiscoverTrackTitle(title: String, artist: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AudiusTrackCard(
-    track: AudiusTrack,
+private fun CatalogTrackCard(
+    track: CatalogTrack,
+    soundCloud: Boolean,
     opening: Boolean,
     playAvailable: Boolean,
     saved: Boolean,
@@ -390,18 +438,60 @@ private fun AudiusTrackCard(
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (track.canStream || saved) {
-                TextButton(onClick = onPlay, enabled = playAvailable) {
-                    Text(ui(if (opening) R.string.nb_discover_buffering else R.string.nb_discover_listen),
-                        color = if (playAvailable) Accent else TextDim)
-                }
-            }
+            if (track.canStream || saved) DiscoverListenButton(onPlay, playAvailable, opening)
             if (track.canDownload && !saved) {
-                TextButton(onClick = onDownload, enabled = downloadAvailable) { Text(ui(R.string.nb_discover_download)) }
+                DiscoverOutlineButton(onDownload, enabled = downloadAvailable) { Text(ui(R.string.nb_discover_download)) }
             }
-            TextButton(onClick = onSource) { Text(ui(R.string.nb_discover_source), color = TextDim) }
+            DiscoverOutlineButton(onSource) {
+                if (soundCloud) SoundCloudLogo(Modifier.padding(end = 6.dp), decorative = true)
+                Text(ui(R.string.nb_discover_open_provider, if (soundCloud) "SoundCloud" else "Audius"))
+            }
         }
         if (!track.canStream && !saved) Text(ui(R.string.nb_discover_stream_unavailable), color = TextDim, fontSize = 12.sp)
         if (saved) Text(ui(R.string.nb_discover_already_saved), color = TextDim, fontSize = 12.sp)
     }
+}
+
+@Composable
+private fun DiscoverListenButton(onClick: () -> Unit, enabled: Boolean = true, opening: Boolean = false) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = 48.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF241536)),
+    ) {
+        Text(ui(if (opening) R.string.nb_discover_buffering else R.string.nb_discover_listen))
+    }
+}
+
+@Composable
+private fun DiscoverOutlineButton(
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = 48.dp),
+        border = BorderStroke(1.dp, if (enabled) Accent.copy(alpha = .65f) else PanelHi),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextMain, disabledContentColor = TextDim),
+    ) {
+        content()
+    }
+}
+
+@Composable
+internal fun SoundCloudLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(onClick = onClick, modifier = modifier) { SoundCloudLogo() }
+}
+
+@Composable
+private fun SoundCloudLogo(modifier: Modifier = Modifier, decorative: Boolean = false) {
+    Image(
+        painterResource(R.drawable.soundcloud_logo),
+        contentDescription = if (decorative) null else "SoundCloud",
+        modifier = modifier.background(Color.Black, RoundedCornerShape(4.dp))
+            .padding(horizontal = 5.dp, vertical = 4.dp).size(width = 64.dp, height = 8.dp),
+    )
 }

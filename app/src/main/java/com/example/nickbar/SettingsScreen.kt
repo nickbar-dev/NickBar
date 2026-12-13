@@ -43,14 +43,14 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import kotlin.math.roundToInt
 
-private enum class SettingsSection(val titleRes: Int, val summaryRes: Int) {
-    LIBRARY(R.string.nb_biblioteca, R.string.nb_pastas_de_musicas_e_atualizacao_da_lista),
-    PLAYBACK(R.string.nb_reproducao, R.string.nb_crossfade_replaygain_e_temporizador_de_sono),
-    VISUALIZER(R.string.nb_visualizador, R.string.nb_barras_espectrograma_e_escala),
-    APPEARANCE(R.string.nb_aparencia, R.string.nb_cores_wallpaper_e_opacidade),
-    LANGUAGE(R.string.nb_idioma, R.string.nb_idioma_da_interface),
-    BACKUP(R.string.nb_backup, R.string.nb_importar_e_exportar_os_dados_do_nickbar),
-    RANKING(R.string.nb_rank_title, R.string.nb_rank_summary),
+private enum class SettingsSection(val titleRes: Int, val summaryRes: Int, val introRes: Int? = null) {
+    LIBRARY(R.string.nb_biblioteca, R.string.nb_pastas_de_musicas_e_atualizacao_da_lista, R.string.nb_settings_library_intro),
+    PLAYBACK(R.string.nb_reproducao, R.string.nb_crossfade_replaygain_e_temporizador_de_sono, R.string.nb_settings_playback_intro),
+    VISUALIZER(R.string.nb_visualizador, R.string.nb_barras_espectrograma_e_escala, R.string.nb_settings_visualizer_intro),
+    APPEARANCE(R.string.nb_aparencia, R.string.nb_cores_wallpaper_e_opacidade, R.string.nb_settings_appearance_intro),
+    LANGUAGE(R.string.nb_idioma, R.string.nb_idioma_da_interface, R.string.nb_settings_language_intro),
+    BACKUP(R.string.nb_backup, R.string.nb_importar_e_exportar_os_dados_do_nickbar, R.string.nb_settings_backup_intro),
+    RANKING(R.string.nb_rank_title, R.string.nb_rank_summary, R.string.nb_settings_ranking_intro),
     ABOUT(R.string.nb_about, R.string.nb_about_summary),
 }
 
@@ -104,6 +104,7 @@ internal fun SettingsScreen(
                         .padding(horizontal = 24.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    currentSection?.introRes?.let { SettingsHint(ui(it)) }
                     when (currentSection) {
                         null -> for (entry in SettingsSection.entries) {
                             Row(
@@ -125,6 +126,7 @@ internal fun SettingsScreen(
                             SettingsButton(
                                 onClick = { showPlaybackConfig = true },
                             ) { Text("Crossfade") }
+                            SettingsHint(ui(R.string.nb_settings_crossfade_help))
                             SettingsDivider()
                             PlaybackSettings(vm.playbackSettings)
                             SettingsDivider()
@@ -135,13 +137,27 @@ internal fun SettingsScreen(
                                 Switch(checked = vm.playbackSettings.resumeEnabled.value,
                                     onCheckedChange = vm.playbackSettings::setResumeEnabled)
                             }
+                            SettingsHint(ui(R.string.nb_settings_resume_help))
                         }
                         SettingsSection.VISUALIZER -> {
+                            Row(Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(ui(R.string.nb_show_visualizer), modifier = Modifier.weight(1f))
+                                Switch(checked = vm.visualizerEnabled, onCheckedChange = vm::changeVisualizerEnabled)
+                            }
+                            SettingsHint(ui(R.string.nb_settings_visualizer_toggle_help))
+                            SettingsDivider()
                             SettingsChoice(ui(R.string.nb_barras), vm.visualizer == Viz.BARS) { vm.changeVisualizer(Viz.BARS) }
-                            SettingsChoice(ui(R.string.nb_espectrograma), vm.visualizer == Viz.SPECTROGRAM) { vm.changeVisualizer(Viz.SPECTROGRAM) }
+                            SettingsHint(ui(R.string.nb_settings_bars_help))
+                            SettingsChoice(ui(R.string.nb_espectrograma), vm.visualizer == Viz.SPECTROGRAM) {
+                                vm.changeVisualizer(Viz.SPECTROGRAM)
+                            }
+                            SettingsHint(ui(R.string.nb_settings_spectrogram_help))
 
                             SettingsDivider()
                             SettingsLabel(ui(R.string.nb_escala_do_espectrograma))
+                            SettingsHint(ui(R.string.nb_settings_scale_help))
                             SettingsChoice(ui(R.string.nb_logaritmica), vm.logScale) { vm.changeLogScale(true) }
                             SettingsChoice("Linear", !vm.logScale) { vm.changeLogScale(false) }
                         }
@@ -244,9 +260,12 @@ internal fun SettingsScreen(
                             SettingsButton(enabled = !backupBusy, onClick = onExportBackup) {
                                 Text(ui(R.string.nb_exportar_backup))
                             }
+                            SettingsHint(ui(R.string.nb_settings_export_help))
+                            SettingsDivider()
                             SettingsButton(enabled = !backupBusy, onClick = onImportBackup) {
                                 Text(ui(R.string.nb_importar_backup))
                             }
+                            SettingsHint(ui(R.string.nb_settings_import_help))
                         }
                     }
                 }
@@ -339,6 +358,11 @@ private fun LibrarySettings(
             }
         }
     }
+}
+
+@Composable
+internal fun SettingsHint(text: String) {
+    Text(text, color = TextDim, fontSize = 14.sp, lineHeight = 20.sp)
 }
 
 @Composable

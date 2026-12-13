@@ -77,8 +77,8 @@ Java_com_example_nickbar_DiscordPresence_nativeUpdate(
 
     // Sem uma imagem personalizada, o Discord exibe o ícone do aplicativo.
     discordpp::ActivityAssets assets;
-    assets.SetLargeImage("https://vnicolas-stack.github.io/NickBar/images/nickbar-player.png");
-    assets.SetLargeUrl("https://vnicolas-stack.github.io/NickBar/");
+    assets.SetLargeImage("https://nickbar-dev.github.io/images/nickbar-player.png");
+    assets.SetLargeUrl("https://nickbar-dev.github.io/");
 
     const std::string middleText = toStd(env, imageText);
     if (!middleText.empty()) {

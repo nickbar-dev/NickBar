@@ -222,6 +222,7 @@
   <string name="nb_loop_invalid">Set B at least 0.3 s after A.</string>
   <string name="nb_loop_clear">Clear segment</string>
   <string name="nb_most_played">Most played</string>
+  <string name="nb_open_community_ranking">View community ranking ↗</string>
   <string name="nb_most_played_empty">Tracks appear here after 30 seconds of listening or half their duration, whichever comes first.</string>
   <string name="nb_play_count_one">%1$s play</string>
   <string name="nb_play_count_many">%1$s plays</string>
@@ -241,7 +242,7 @@
   <string name="nb_about">About NickBar</string>
   <string name="nb_about_summary">Version, updates and project links</string>
   <string name="nb_about_description">Local music player for Android.</string>
-  <string name="nb_about_repository">GitHub repository</string>
+  <string name="nb_about_repository">App repository</string>
   <string name="nb_about_releases">Release history</string>
   <string name="nb_about_releases_hint">See what changed in each release</string>
   <string name="nb_about_issues">Report an issue or suggest a feature</string>
@@ -271,4 +272,28 @@
   <string name="nb_about_privacy_discord">Discord Rich Presence</string>
   <string name="nb_about_privacy_discord_text">In builds with Discord integration, the app can share the playing track’s title, artist, album and playback details to display your activity.</string>
   <string name="nb_about_privacy_backup_text">Exported backups are saved to the destination you choose. Android may also include app data in system backups, depending on your settings.</string>
+    <string name="nb_about_website">Official NickBar website</string>
+    <string name="nb_about_music_provider">Music catalog in Discover</string>
+    <string name="nb_about_api_terms">API terms of use</string>
+    <string name="nb_discover_search_provider">Search %1$s</string>
+    <string name="nb_discover_open_provider">Open in %1$s</string>
+    <string name="nb_discover_soundcloud_privacy">Search terms are sent to the NickBar server and SoundCloud. The app connects to SoundCloud servers to load artwork and play tracks.</string>
+    <string name="nb_settings_library_intro">Choose where NickBar looks for music and lyrics on your device. Use Refresh library after adding or moving files.</string>
+    <string name="nb_settings_playback_intro">Adjust how tracks transition, how volume is matched and where playback resumes.</string>
+    <string name="nb_settings_visualizer_intro">Choose how to display the sound of your music on the Now Playing screen.</string>
+    <string name="nb_settings_appearance_intro">Choose app colors and adjust background motion and opacity.</string>
+    <string name="nb_settings_language_intro">Choose a language for NickBar or let it follow the Android system language.</string>
+    <string name="nb_settings_backup_intro">Move your NickBar data to another installation. A backup saves playlists, tags saved in the app, manual lyrics and timing adjustments.</string>
+    <string name="nb_settings_ranking_intro">Manage your linked Discord account and choose whether to contribute to the public ranking.</string>
+    <string name="nb_settings_crossfade_help">Overlap the end of one track with the start of the next in playlists where you turn it on.</string>
+    <string name="nb_settings_resume_help">Restore the local queue and the last track position when you reopen the app.</string>
+    <string name="nb_show_visualizer">Show visualizer in player</string>
+    <string name="nb_settings_visualizer_toggle_help">Turn this off to use the extra space to center the artwork.</string>
+    <string name="nb_settings_bars_help">The bars rise and fall with the level in each frequency band, from bass to treble.</string>
+    <string name="nb_settings_spectrogram_help">The graph shows how frequencies change over time. Color represents sound intensity.</string>
+    <string name="nb_settings_scale_help">The logarithmic scale gives bass more space. The linear scale uses equal frequency intervals.</string>
+    <string name="nb_settings_export_help">Tap Export backup and choose where to save the JSON file. Your music stays in its audio files.</string>
+    <string name="nb_settings_import_help">Tap Import backup and select a NickBar JSON file. Its playlists are merged with your existing ones.</string>
+    <string name="nb_settings_replaygain_help">Uses ReplayGain tags in your files to reduce differences in volume between tracks or albums.</string>
+    <string name="nb_settings_timer_help">Pause playback after the chosen time or at the end of the current track.</string>
 </resources>

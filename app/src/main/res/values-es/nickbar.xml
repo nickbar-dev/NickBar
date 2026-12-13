@@ -222,6 +222,7 @@
   <string name="nb_loop_invalid">Marca B al menos 0,3 s después de A.</string>
   <string name="nb_loop_clear">Desactivar tramo</string>
   <string name="nb_most_played">Más escuchadas</string>
+  <string name="nb_open_community_ranking">Ver clasificación de la comunidad ↗</string>
   <string name="nb_most_played_empty">Las pistas aparecen después de 30 segundos de escucha o la mitad de su duración, lo que ocurra primero.</string>
   <string name="nb_play_count_one">%1$s reproducción</string>
   <string name="nb_play_count_many">%1$s reproducciones</string>
@@ -241,7 +242,7 @@
   <string name="nb_about">Acerca de NickBar</string>
   <string name="nb_about_summary">Versión, actualizaciones y enlaces del proyecto</string>
   <string name="nb_about_description">Reproductor de música local para Android.</string>
-  <string name="nb_about_repository">Repositorio en GitHub</string>
+  <string name="nb_about_repository">Repositorio de la aplicación</string>
   <string name="nb_about_releases">Historial de versiones</string>
   <string name="nb_about_releases_hint">Consulta los cambios de cada versión</string>
   <string name="nb_about_issues">Informar de un problema o sugerir una mejora</string>
@@ -271,4 +272,28 @@
   <string name="nb_about_privacy_discord">Discord Rich Presence</string>
   <string name="nb_about_privacy_discord_text">En las versiones con integración de Discord, el app puede compartir el título, el artista, el álbum y datos de reproducción para mostrar tu actividad.</string>
   <string name="nb_about_privacy_backup_text">La copia exportada se guarda en el destino que elijas. Android también puede incluir datos del app en la copia del sistema, según tu configuración.</string>
+    <string name="nb_about_website">Sitio oficial de NickBar</string>
+    <string name="nb_about_music_provider">Catálogo musical de Descubrir</string>
+    <string name="nb_about_api_terms">Términos de uso de la API</string>
+    <string name="nb_discover_search_provider">Buscar en %1$s</string>
+    <string name="nb_discover_open_provider">Abrir en %1$s</string>
+    <string name="nb_discover_soundcloud_privacy">La búsqueda envía el término al servidor de NickBar y a SoundCloud. La aplicación se conecta a los servidores de SoundCloud para cargar las portadas y reproducir las pistas.</string>
+    <string name="nb_settings_library_intro">Elige dónde busca NickBar la música y las letras en el dispositivo. Actualiza la biblioteca después de añadir o mover archivos.</string>
+    <string name="nb_settings_playback_intro">Ajusta las transiciones entre pistas, la nivelación del volumen y la reanudación de la reproducción.</string>
+    <string name="nb_settings_visualizer_intro">Elige cómo se representa el sonido de la música en la pantalla de reproducción.</string>
+    <string name="nb_settings_appearance_intro">Elige los colores de la aplicación y ajusta la animación y la opacidad del fondo.</string>
+    <string name="nb_settings_language_intro">Elige el idioma de NickBar o usa el idioma de Android.</string>
+    <string name="nb_settings_backup_intro">Lleva tus datos de NickBar a otra instalación. La copia guarda listas, etiquetas guardadas en la aplicación, letras manuales y ajustes de tiempo.</string>
+    <string name="nb_settings_ranking_intro">Administra tu cuenta vinculada a Discord y decide si quieres participar en la clasificación pública.</string>
+    <string name="nb_settings_crossfade_help">Superpone el final de una pista con el comienzo de la siguiente en las listas donde actives la opción.</string>
+    <string name="nb_settings_resume_help">Restaura la cola local y la posición de la última pista al volver a abrir la aplicación.</string>
+    <string name="nb_show_visualizer">Mostrar visualizador en el reproductor</string>
+    <string name="nb_settings_visualizer_toggle_help">Desactívalo para aprovechar el espacio y centrar la portada.</string>
+    <string name="nb_settings_bars_help">Las barras suben y bajan según el nivel de cada banda de frecuencias, de graves a agudos.</string>
+    <string name="nb_settings_spectrogram_help">El gráfico muestra cómo cambian las frecuencias con el tiempo. El color representa la intensidad del sonido.</string>
+    <string name="nb_settings_scale_help">La escala logarítmica da más espacio a los graves. La lineal usa intervalos de frecuencia iguales.</string>
+    <string name="nb_settings_export_help">Toca Exportar copia y elige dónde guardar el archivo JSON. La música permanece en los archivos de audio.</string>
+    <string name="nb_settings_import_help">Toca Importar copia y elige un archivo JSON de NickBar. Sus listas se combinan con las que ya tienes.</string>
+    <string name="nb_settings_replaygain_help">Usa las etiquetas ReplayGain de los archivos para reducir las diferencias de volumen entre pistas o álbumes.</string>
+    <string name="nb_settings_timer_help">Pausa la reproducción al cabo del tiempo elegido o al terminar la pista actual.</string>
 </resources>

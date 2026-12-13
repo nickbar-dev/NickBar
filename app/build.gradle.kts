@@ -27,6 +27,7 @@ fun rankingOrigin(property: String): String {
     return value
 }
 
+val soundCloudUrl = rankingOrigin("nickbarSoundCloudUrl")
 val rankingUrl = rankingOrigin("nickbarRankingUrl")
 val rankingAuthUrl = rankingOrigin("nickbarRankingAuthUrl")
 val rankingAuthKey = providers.gradleProperty("nickbarRankingAuthKey").orElse("").get().trim()
@@ -47,8 +48,9 @@ android {
         applicationId = "com.example.nickbar"
         minSdk = 30
         targetSdk = 35
-        versionCode = 10800
-        versionName = "0.1.8"
+        versionCode = 10900
+        versionName = "0.1.9"
+        buildConfigField("String", "SOUNDCLOUD_URL", "\"$soundCloudUrl\"")
         buildConfigField("boolean", "GITHUB_UPDATES", githubUpdates.toString())
         buildConfigField("String", "RANKING_URL", "\"$rankingUrl\"")
         buildConfigField("String", "RANKING_AUTH_URL", "\"$rankingAuthUrl\"")
@@ -96,6 +98,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-session:1.5.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     if (hasDiscord) {
         implementation(files("libs/discord_partner_sdk.aar"))
     }

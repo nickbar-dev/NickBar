@@ -26,9 +26,11 @@ data class Track(
     val documentFolder: Uri? = null,
     val audiusId: String? = null,
     val artworkUri: Uri? = null,
+    val soundCloudUrn: String? = null,
+    val onlineSourceUrl: String? = null,
 ) {
-    val isOnline: Boolean get() = audiusId != null
-    internal val mediaId: String get() = audiusId?.let { "audius:$it" } ?: id.toString()
+    val isOnline: Boolean get() = audiusId != null || soundCloudUrn != null
+    internal val mediaId: String get() = soundCloudUrn ?: audiusId?.let { "audius:$it" } ?: id.toString()
     val format: String get() = fileName.substringAfterLast('.', "").uppercase()
     val searchKey: String by lazy(LazyThreadSafetyMode.NONE) { fold("$title $artist $album") }
 }

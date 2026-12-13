@@ -19,7 +19,7 @@ internal data class GitHubUpdate(
     val sha256: String?,
 )
 
-internal const val NICKBAR_REPOSITORY = "vnicolas-stack/NickBar"
+internal const val NICKBAR_REPOSITORY = "nickbar-dev/NickBar"
 
 internal object GitHubUpdates {
     private const val MAX_APK = 256L * 1024 * 1024

@@ -56,6 +56,7 @@ private fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
             .setExtras(Bundle().apply {
                 putString("format", format)
                 putInt("bitrate", bitrateKbps)
+                onlineSourceUrl?.let { putString("onlineSourceUrl", it) }
             })
             .build()
     )
@@ -225,8 +226,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         descending = !descending
         playbackPrefs.edit().putBoolean("sort_descending", descending).apply()
     }
-    var visualizer by mutableStateOf(Viz.BARS); private set
-    var logScale by mutableStateOf(spectrum.logScale); private set
+    var visualizerEnabled by mutableStateOf(playbackPrefs.getBoolean("visualizer_enabled", true))
+        private set
+    var visualizer by mutableStateOf(
+        Viz.entries.firstOrNull { it.name == playbackPrefs.getString("visualizer_mode", null) } ?: Viz.BARS,
+    )
+        private set
+    var logScale by mutableStateOf(playbackPrefs.getBoolean("visualizer_log_scale", spectrum.logScale))
+        private set
     var vizDelayMs by mutableIntStateOf(spectrum.delayMs); private set
     var bluetoothOutput by mutableStateOf(false); private set
 
@@ -296,7 +303,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     fileName = metadata.extras?.getString("format")?.let { "track.$it" }.orEmpty(),
                     bitrateKbps = metadata.extras?.getInt("bitrate") ?: 0,
                     audiusId = item.mediaId.takeIf { it.startsWith("audius:") }?.substringAfter(':'),
-                    artworkUri = metadata.artworkUri?.takeIf { item.mediaId.startsWith("audius:") },
+                    artworkUri = metadata.artworkUri?.takeIf {
+                        item.mediaId.startsWith("audius:") || item.mediaId.startsWith("soundcloud:tracks:")
+                    },
+                    soundCloudUrn = item.mediaId.takeIf { it.startsWith("soundcloud:tracks:") },
+                    onlineSourceUrl = metadata.extras?.getString("onlineSourceUrl"),
                 )
             }
             if (queue != restored) queue = restored
@@ -327,7 +338,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        changeVisualizer(Viz.BARS)
+        applyVisualizerMode()
+        spectrum.logScale = logScale
         changeSpeed(playbackPrefs.getInt("speed_step", 20))
         isPlaying = player.isPlaying
         player.addListener(listener)
@@ -505,7 +517,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (autoplay) player.play()
     }
 
-    internal fun playAudius(item: AudiusTrack, stream: Uri) {
+    internal fun playCatalogTrack(item: CatalogTrack, stream: Uri, soundCloud: Boolean) {
         if (current?.isOnline != true) playbackSettings.save()
         val track = Track(
             id = item.id.hashCode().toLong(),
@@ -519,7 +531,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             sizeBytes = 0L,
             fileName = "",
             bitrateKbps = 0,
-            audiusId = item.id,
+            audiusId = item.id.takeUnless { soundCloud },
+            soundCloudUrn = item.id.takeIf { soundCloud },
+            onlineSourceUrl = item.source,
             artworkUri = item.artwork,
         )
         setQueue(listOf(track), 0, autoplay = true)
@@ -759,15 +773,27 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- visualizador ----------
 
+    fun changeVisualizerEnabled(enabled: Boolean) {
+        visualizerEnabled = enabled
+        playbackPrefs.edit().putBoolean("visualizer_enabled", enabled).apply()
+        applyVisualizerMode()
+    }
+
     fun changeVisualizer(v: Viz) {
         visualizer = v
-        spectrum.wantBars = v == Viz.BARS
-        spectrum.wantSpectrogram = v == Viz.SPECTROGRAM
+        playbackPrefs.edit().putString("visualizer_mode", v.name).apply()
+        applyVisualizerMode()
+    }
+
+    private fun applyVisualizerMode() {
+        spectrum.wantBars = visualizerEnabled && visualizer == Viz.BARS
+        spectrum.wantSpectrogram = visualizerEnabled && visualizer == Viz.SPECTROGRAM
     }
 
     fun changeLogScale(value: Boolean) {
         logScale = value
         spectrum.logScale = value
+        playbackPrefs.edit().putBoolean("visualizer_log_scale", value).apply()
     }
     fun toggleLogScale() = changeLogScale(!logScale)
 

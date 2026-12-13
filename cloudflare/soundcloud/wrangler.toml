@@ -1,0 +1,16 @@
+name = "nickbar-catalog"
+main = "worker.mjs"
+compatibility_date = "2026-12-12"
+
+[[durable_objects.bindings]]
+name = "SOUNDCLOUD"
+class_name = "SoundCloudApi"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SoundCloudApi"]
+
+[[ratelimits]]
+name = "REQUESTS"
+namespace_id = "7118"
+simple = { limit = 20, period = 60 }

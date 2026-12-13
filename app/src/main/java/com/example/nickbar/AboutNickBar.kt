@@ -77,6 +77,8 @@ internal fun AboutNickBar(onCheckUpdate: () -> Unit) {
         Column {
             AboutLink(ui(R.string.nb_about_repository), NICKBAR_REPOSITORY, repositoryUrl)
             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = PanelHi)
+            AboutLink(ui(R.string.nb_about_website), "nickbar-dev.github.io", "https://nickbar-dev.github.io/")
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = PanelHi)
             AboutLink(ui(R.string.nb_about_releases), ui(R.string.nb_about_releases_hint), "$repositoryUrl/releases")
             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = PanelHi)
             AboutLink(ui(R.string.nb_about_issues), ui(R.string.nb_about_issues_hint), "$repositoryUrl/issues")
@@ -100,6 +102,21 @@ internal fun AboutNickBar(onCheckUpdate: () -> Unit) {
                 )
             }
         }
+    }
+
+    AboutMusicProvider(
+        name = "Audius",
+        website = "https://audius.co/",
+        terms = "https://audius.co/documents/ApiTerms.pdf",
+        privacy = "https://audius.co/legal/privacy-policy",
+    )
+    if (SoundCloudCatalog.enabled) {
+        AboutMusicProvider(
+            name = "SoundCloud",
+            website = "https://soundcloud.com/",
+            terms = "https://developers.soundcloud.com/docs/api/terms-of-use",
+            privacy = "https://soundcloud.com/pages/privacy",
+        )
     }
 
     Surface(
@@ -133,6 +150,24 @@ internal fun AboutNickBar(onCheckUpdate: () -> Unit) {
         }
     }
     page?.let { AboutInformation(it) { page = null } }
+}
+
+@Composable
+private fun AboutMusicProvider(name: String, website: String, terms: String, privacy: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = Panel,
+        border = BorderStroke(1.dp, PanelHi),
+    ) {
+        Column {
+            AboutLink(name, ui(R.string.nb_about_music_provider), website)
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = PanelHi)
+            AboutLink(ui(R.string.nb_about_api_terms), name, terms)
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = PanelHi)
+            AboutLink(ui(R.string.nb_about_privacy), name, privacy)
+        }
+    }
 }
 
 @Composable
@@ -196,6 +231,12 @@ private fun AboutInformation(page: AboutPage, close: () -> Unit) {
                         }
                         AboutParagraph(R.string.nb_about_privacy_links, R.string.nb_about_privacy_links_text)
                         AboutParagraph(R.string.nb_discover_title, R.string.nb_discover_privacy)
+                        if (SoundCloudCatalog.enabled) {
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("SoundCloud", fontWeight = FontWeight.SemiBold)
+                                Text(ui(R.string.nb_discover_soundcloud_privacy), color = TextDim, fontSize = 14.sp)
+                            }
+                        }
                         if (BuildConfig.GITHUB_UPDATES) {
                             AboutParagraph(R.string.nb_update_check, R.string.nb_about_privacy_updates_text)
                         }

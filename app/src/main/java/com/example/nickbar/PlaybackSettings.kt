@@ -32,7 +32,8 @@ internal fun PlaybackSettings(settings: PlaybackPreferences) {
     var showTimer by remember { mutableStateOf(false) }
     val running = settings.timerDeadline.longValue > 0 || settings.timerUntilTrackEnd.value
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("ReplayGain", color = TextDim, fontSize = 12.sp)
+        Text("ReplayGain", color = TextMain, fontSize = 16.sp)
+        SettingsHint(ui(R.string.nb_settings_replaygain_help))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -49,6 +50,7 @@ internal fun PlaybackSettings(settings: PlaybackPreferences) {
         SettingsButton(onClick = { showTimer = true }) {
             Text(if (running) ui(R.string.nb_temporizador_de_sono_ativo) else ui(R.string.nb_temporizador_de_sono))
         }
+        SettingsHint(ui(R.string.nb_settings_timer_help))
     }
     if (showTimer) {
         var enabled by remember { mutableStateOf(running) }

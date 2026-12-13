@@ -29,10 +29,11 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 @Composable
-internal fun AnimatedNickBarTitle(modifier: Modifier = Modifier) {
+internal fun AnimatedNickBarTitle(modifier: Modifier = Modifier, title: String = "NickBar") {
     val progress = remember { Animatable(0f) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(title) {
+        progress.snapTo(0f)
         delay(5500L)
         while (true) {
             progress.snapTo(0f)
@@ -41,15 +42,20 @@ internal fun AnimatedNickBarTitle(modifier: Modifier = Modifier) {
         }
     }
 
-    NickBarTitle(progress.asState(), 26.sp, 44.dp, modifier)
+    NickBarTitle(progress.asState(), 26.sp, 44.dp, modifier, title)
 }
 
 @Composable
-internal fun NickBarTitle(progress: State<Float>, fontSize: TextUnit, lineHeight: Dp, modifier: Modifier = Modifier) {
-    val title = "NickBar"
+internal fun NickBarTitle(
+    progress: State<Float>,
+    fontSize: TextUnit,
+    lineHeight: Dp,
+    modifier: Modifier = Modifier,
+    title: String = "NickBar",
+) {
     val style = TextStyle(fontSize = fontSize, fontWeight = FontWeight.Bold)
     val measurer = rememberTextMeasurer()
-    val letters = remember(measurer, style) { title.map { measurer.measure(it.toString(), style) } }
+    val letters = remember(measurer, style, title) { title.map { measurer.measure(it.toString(), style) } }
     val totalWidth = letters.sumOf { it.size.width }
     val accent = Accent
     Canvas(modifier.height(lineHeight).semantics { contentDescription = title }) {
