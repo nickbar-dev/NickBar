@@ -1,7 +1,7 @@
 <resources>
   <string name="nb_rank_title">Account and ranking</string>
   <string name="nb_rank_summary">Discord sign-in and ranking participation</string>
-  <string name="nb_rank_explanation">Participation is optional. When enabled, the title and artist of eligible plays are sent to the ranking. Discord can stay closed while you listen.</string>
+  <string name="nb_rank_explanation">Participation is optional. When enabled, the title, artist, and album when available are sent for eligible plays to the ranking. Discord can stay closed while you listen.</string>
   <string name="nb_rank_unconfigured">This build is not configured to access the ranking.</string>
   <string name="nb_rank_share">Participate in the ranking</string>
   <string name="nb_rank_sign_out">Sign out</string>

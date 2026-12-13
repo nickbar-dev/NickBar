@@ -5,7 +5,8 @@ const PERIOD_SECONDS = new Map([
 ]);
 
 const RANKING_QUERY = `
-    SELECT MIN(title) AS title, MIN(artist) AS artist, COUNT(*) AS plays
+    SELECT MIN(title) AS title, MIN(artist) AS artist, COUNT(*) AS plays,
+        CASE WHEN COUNT(DISTINCT LOWER(album)) = 1 THEN MIN(album) END AS album
     FROM play_events
     WHERE played_at > ?1 AND played_at <= ?2
     GROUP BY track_key
@@ -68,8 +69,8 @@ export default {
 };
 
 const INSERT_PLAY = `
-    INSERT INTO play_events (event_id, account_id, track_key, title, artist, played_at)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6
+    INSERT INTO play_events (event_id, account_id, track_key, title, artist, played_at, album)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
     WHERE NOT EXISTS (
         SELECT 1 FROM ranking_deleted_accounts WHERE account_id = ?2
     ) AND NOT EXISTS (
@@ -148,11 +149,11 @@ async function handlePrivateRoute(request, env, path) {
 
     const play = await readPlay(request);
     if (!play) return json({ error: "invalid_play" }, 400);
-    const { eventId, title, artist } = play;
+    const { eventId, title, artist, album } = play;
     const trackKey = JSON.stringify([normalize(title), normalize(artist)]);
     const now = Math.floor(Date.now() / 1000);
     const result = await env.DB.prepare(INSERT_PLAY)
-        .bind(eventId, accountId, trackKey, title, artist, now).run();
+        .bind(eventId, accountId, trackKey, title, artist, now, album).run();
     return json({ recorded: result.meta.changes === 1 });
 }
 
@@ -183,7 +184,7 @@ async function readPlay(request) {
         if (typeof eventId !== "string" ||
             !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(eventId) ||
             !title || !artist) return null;
-        return { eventId, title, artist };
+        return { eventId, title, artist, album: cleanLabel(data.album) };
     } catch {
         return null;
     } finally {
@@ -237,23 +238,65 @@ const COVER_AGENT = "NickBarRanking/1.0 ( https://github.com/nickbar-dev/NickBar
 
 function catalogText(value) {
     return typeof value === "string"
-        ? value.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "")
+        ? value.normalize("NFKD").toLowerCase().replace(/∞/g, " infinity ").replace(/\p{M}/gu, "")
             .replace(/[^\p{L}\p{N}]+/gu, " ").trim()
         : "";
 }
 
+// MusicBrainz release IDs verified against track lists, including translated titles.
+const COVER_RELEASES = new Map([
+    ["dilemma|nelly feat kelly rowland", [
+        { type: "release", id: "ec0220b5-97b2-4474-906d-e85201b39a54", title: "Dilemma" },
+        { type: "release", id: "8592ad4c-3ab1-4dca-8d68-5afdc6c67b6a", title: "Nellyville" },
+    ]],
+    ["endless night|3l", [
+        { type: "release", id: "f97ecf04-5bd1-45de-bb55-7e6d4f4a4fdf", title: "TOHO EURO FLASH Vol.2" },
+    ]],
+    ["ao no sumika|tatsuya kitani", [
+        { type: "release", id: "fc155f19-d19a-4339-ae03-a7a3c7704314", title: "Ao no Sumika", aliases: ["青のすみか"] },
+    ]],
+    ["ao infinity|seiryu", [
+        { type: "release", id: "f8a2d57d-a3b7-4573-973d-77fe96aadb63", title: "AO-∞", aliases: ["AO-INFINITY"] },
+    ]],
+    ["a8c32j4hnvu8ewhdza 8ahc9wjancwj|seedbean", [
+        { type: "bandcamp", id: "1656104665", title: "Spectrum", source: "https://seedbean.bandcamp.com/album/spectrum" },
+    ]],
+    ["automatic|half alive", [
+        { type: "release-group", id: "f347d24c-e5e8-46b6-acb5-947e04d8903f", title: "Persona" },
+    ]],
+]);
+
+function artistCreditText(value) {
+    return catalogText(value).replace(/\b(?:featuring|ft)\b/g, "feat");
+}
+
+function reviewedCovers(track) {
+    const key = catalogText(track.title) + "|" + artistCreditText(track.artist);
+    const releases = COVER_RELEASES.get(key) ?? [];
+    const album = catalogText(track.album);
+    return releases.filter(release => !album ||
+        [release.title, ...(release.aliases ?? [])].some(title => catalogText(title) === album))
+        .map(({ aliases, ...candidate }) => candidate);
+}
+
 function catalogCovers(data, track) {
     const targetTitle = catalogText(track.title);
-    const targetArtist = catalogText(track.artist);
+    const targetArtist = artistCreditText(track.artist);
+    const targetAlbum = catalogText(track.album);
     const choices = new Map();
     const recordingsWithReleases = new Set();
     if (!targetTitle || !targetArtist) return [];
     for (const recording of data.recordings ?? []) {
         const credit = recording["artist-credit"] ?? [];
-        const artist = credit.map(entry => (entry.name ?? entry.artist?.name ?? "") + (entry.joinphrase ?? "")).join("");
-        if (catalogText(recording.title) !== targetTitle || catalogText(artist) !== targetArtist) continue;
+        const artists = [false, true].map(canonical => credit.map(entry => {
+            const name = canonical ? entry.artist?.name ?? entry.name : entry.name ?? entry.artist?.name;
+            return (name ?? "") + (entry.joinphrase ?? "");
+        }).join(""));
+        if (catalogText(recording.title) !== targetTitle ||
+            !artists.some(artist => artistCreditText(artist) === targetArtist)) continue;
         for (const release of recording.releases ?? []) {
             const group = release["release-group"];
+            if (targetAlbum && ![release.title, group?.title].some(title => catalogText(title) === targetAlbum)) continue;
             if (release.status && release.status !== "Official") continue;
             const useGroup = MBID.test(group?.id);
             const id = useGroup ? group.id : release.id;
@@ -269,7 +312,7 @@ function catalogCovers(data, track) {
             if (!choices.has(key)) choices.set(key, { type, id, title, preferred, date: release.date || "9999" });
         }
     }
-    if (recordingsWithReleases.size > 1) return [];
+    if (recordingsWithReleases.size > 1 && (!targetAlbum || choices.size > 1)) return [];
     return Array.from(choices.values())
         .sort((a, b) => Number(b.preferred) - Number(a.preferred) || a.date.localeCompare(b.date))
         .slice(0, 3)
@@ -278,7 +321,7 @@ function catalogCovers(data, track) {
 
 // Use a new cache key when matching rules or a reviewed credit change.
 async function lookupCover(db, track) {
-    const trackKey = JSON.stringify(["catalog-v2", normalize(track.title), normalize(track.artist)]);
+    const trackKey = JSON.stringify(["catalog-v3", catalogText(track.title), artistCreditText(track.artist), catalogText(track.album)]);
     const prior = await db.prepare(
         "SELECT candidates FROM ranking_cover_cache WHERE track_key = ?1 AND expires_at > ?2",
     ).bind(trackKey, Date.now()).first();
@@ -302,11 +345,13 @@ async function lookupCover(db, track) {
 
     const quote = value => '"' + value.replace(/["\\]/g, "\\$&") + '"';
     const url = new URL("https://musicbrainz.org/ws/2/recording");
-    url.search = new URLSearchParams({
-        query: "recording:" + quote(track.title) + " AND artist:" + quote(track.artist),
-        fmt: "json",
-        limit: "10",
-    });
+    const leadArtist = track.artist.split(/\s+(?:featuring|feat\.?|ft\.?)\s+/i)[0];
+    const query = [
+        "recording:" + quote(track.title),
+        "artistname:" + quote(leadArtist),
+        ...(track.album ? ["release:" + quote(track.album)] : []),
+    ].join(" AND ");
+    url.search = new URLSearchParams({ query, fmt: "json", limit: "20" });
     const response = await fetch(url.href, {
         headers: { "User-Agent": COVER_AGENT, "Accept": "application/json" },
         redirect: "manual",
@@ -343,10 +388,15 @@ async function rankingCover(request, db, url) {
     const track = results.find(item => item.title === title && item.artist === artist);
     if (!track) return json({ error: "track_not_found" }, 404);
 
+    const reviewed = reviewedCovers(track);
+    if (reviewed.length) {
+        return json({ candidates: reviewed }, 200, { "Cache-Control": "public, max-age=300" });
+    }
     const correction = catalogCorrection(track);
     const candidates = await lookupCover(db, {
         title: correction?.searchTitle ?? correction?.title ?? track.title,
         artist: correction?.searchArtist ?? correction?.artist ?? track.artist,
+        album: track.album,
     });
     if (!candidates) return json({ error: "cover_pending" }, 503, { "Retry-After": "2" });
     return json({ candidates }, 200, { "Cache-Control": "public, max-age=300" });

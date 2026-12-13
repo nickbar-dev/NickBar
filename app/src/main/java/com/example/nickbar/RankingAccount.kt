@@ -260,10 +260,14 @@ internal object RankingAccount {
         if (session === current) clearLocal()
     }
 
-    fun submit(mark: Any?, title: String, artist: String) {
+    fun submit(mark: Any?, title: String, artist: String, album: String) {
         if (mark == null || mark !== captureParticipation() || title.isBlank() || artist.isBlank()) return
         val current = session ?: return
-        val body = JSONObject().put("eventId", UUID.randomUUID().toString()).put("title", title).put("artist", artist)
+        val body = JSONObject()
+            .put("eventId", UUID.randomUUID().toString())
+            .put("title", title)
+            .put("artist", artist)
+        if (album.isNotBlank()) body.put("album", album)
         scope.launch {
             try {
                 // Não renova nem envia uma escuta se a participação mudou antes desta tarefa.

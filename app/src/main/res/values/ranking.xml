@@ -1,7 +1,7 @@
 <resources>
   <string name="nb_rank_title">Conta e ranking</string>
   <string name="nb_rank_summary">Login com Discord e participação no ranking</string>
-  <string name="nb_rank_explanation">A participação é opcional. Ao ativar, você envia o título e o artista das escutas que contam para o ranking. O Discord pode ficar fechado durante a reprodução.</string>
+  <string name="nb_rank_explanation">A participação é opcional. Ao ativar, você envia o título, o artista e, quando disponível, o álbum das escutas que contam para o ranking. O Discord pode ficar fechado durante a reprodução.</string>
   <string name="nb_rank_unconfigured">Esta versão ainda não foi configurada para acessar o ranking.</string>
   <string name="nb_rank_share">Participar do ranking</string>
   <string name="nb_rank_sign_out">Sair da conta</string>
