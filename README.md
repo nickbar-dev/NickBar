@@ -42,7 +42,7 @@ Desative a participação para interromper novos envios. A opção **Excluir con
 
 Na barra inferior, abra **Descobrir** pela bússola. As buscas do Audius e do SoundCloud ficam em abas separadas. Use **Ouvir** para reproduzir as faixas disponíveis no player ou abra a publicação original. A disponibilidade de streaming varia por faixa.
 
-No **Audius**, o filtro **Somente com download** mostra as faixas com download público entre os resultados carregados. Os arquivos salvos ficam em `Music/NickBar/` e aparecem na biblioteca e em **Baixadas**. A integração com o SoundCloud é para escuta online, com crédito a quem publicou a faixa.
+No **Audius**, o filtro **Somente com download** mostra as faixas com download público entre os resultados carregados. Novos downloads são salvos em `Music/NickBar/Audius/` e aparecem na biblioteca e em **Baixadas**. As versões WAV criadas no **Estúdio** ficam em `Music/NickBar/Custom Music/` e aparecem em **Músicas**. A integração com o SoundCloud é para escuta online, com crédito a quem publicou a faixa.
 
 ## Letras sincronizadas
 

@@ -25,4 +25,11 @@
     <string name="nb_discover_search_help">Recherchez un titre ou un artiste dans le catalogue Audius.</string>
     <string name="nb_discover_no_download_results">Aucun titre téléchargeable dans les résultats chargés.</string>
     <string name="nb_discover_load_more">Afficher plus</string>
+    <string name="nb_discover_soundcloud_tracks">Titres</string>
+    <string name="nb_discover_soundcloud_artists">Artistes</string>
+    <string name="nb_discover_soundcloud_playlists">Playlists</string>
+    <string name="nb_discover_soundcloud_title">Dans le titre</string>
+    <string name="nb_discover_discord_cover">Afficher la pochette sur Discord</string>
+    <string name="nb_discover_discord_cover_help">Recherche la pochette par titre et artiste dans des catalogues en ligne. Si le morceau indique un album, cela aide à identifier l’édition affichée sur Discord.</string>
+    <string name="nb_discover_soundcloud_error">Impossible de rechercher sur SoundCloud. Réessayez.</string>
 </resources>

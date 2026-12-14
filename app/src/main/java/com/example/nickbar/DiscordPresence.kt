@@ -1,9 +1,12 @@
 package com.example.nickbar
 
 import android.app.Activity
+import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.runtime.mutableStateOf
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
 /**
@@ -17,6 +20,10 @@ object DiscordPresence {
     const val APPLICATION_ID = 1575477229939458138L
 
     private const val TAG = "DiscordPresence"
+    private const val COVER_PREF = "show_discord_cover"
+    private val coverPreference = mutableStateOf(false)
+    val showCover: Boolean get() = coverPreference.value
+    @Volatile private var coversEnabled = false
     private const val UPDATE_PENDING = -1L
     private const val UPDATE_TIMEOUT_MS = 15_000L
     private const val INITIAL_RETRY_DELAY_MS = 2_000L
@@ -24,6 +31,13 @@ object DiscordPresence {
 
     // todas as chamadas nativas rodam nesta única thread
     private val exec = Executors.newSingleThreadScheduledExecutor()
+    private val coverExecutor = Executors.newSingleThreadExecutor()
+    private data class CachedCover(val cover: DiscordCover?, val expiresAt: Long)
+    private val coverCache = LinkedHashMap<DiscordCoverKey, CachedCover>(64, 0.75f, true)
+    private var coverKey: DiscordCoverKey? = null
+    private var cover: DiscordCover? = null
+    private var coverJob: Future<*>? = null
+    private var coverGeneration = 0L
 
     // Acessados apenas pela thread do executor.
     private var confirmed: Snapshot? = null
@@ -43,6 +57,8 @@ object DiscordPresence {
         val start: Long,
         val end: Long,
         val audioInfo: String,
+        val coverKey: DiscordCoverKey?,
+        val cover: DiscordCover? = null,
     )
 
     @Volatile private var latest: Snapshot? = null
@@ -53,11 +69,19 @@ object DiscordPresence {
     private external fun nativeUpdateResult(): Long
     private external fun nativeUpdate(
         id: Long, title: String, state: String, startSec: Long, endSec: Long,
-        imageText: String,
+        imageText: String, imageUrl: String, imageSource: String,
     )
+
+    fun setShowCover(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(TAG, Context.MODE_PRIVATE).edit().putBoolean(COVER_PREF, enabled).apply()
+        coverPreference.value = enabled
+        coversEnabled = enabled
+    }
 
     fun init(activity: Activity) {
         if (APPLICATION_ID == 0L || started) return
+        coversEnabled = activity.getSharedPreferences(TAG, Context.MODE_PRIVATE).getBoolean(COVER_PREF, false)
+        coverPreference.value = coversEnabled
         try {
             // o SDK precisa conhecer uma Activity (chamado por reflexão pra compilar sem o .aar)
             Class.forName("com.discord.socialsdk.DiscordSocialSdkInit")
@@ -101,7 +125,10 @@ object DiscordPresence {
             (now + ((durationMs - positionMs).coerceAtLeast(0) / speed.toDouble()).toLong()) / 1000
         } else 0L
 
-        latest = Snapshot(title, state, start, end, audioInfo)
+        val key = a?.takeIf { it.length <= 160 && title.length <= 160 }?.let {
+            DiscordCoverKey(title.trim(), it.trim(), al?.trim()?.takeIf { name -> name.length <= 160 })
+        }
+        latest = Snapshot(title, state, start, end, audioInfo, key)
     }
 
     /** Limpa a atividade e invalida atualizações pendentes. */
@@ -109,10 +136,44 @@ object DiscordPresence {
         latest = null
     }
 
+    // Called on the SDK executor. Network requests run on coverExecutor.
+    private fun updateCover(key: DiscordCoverKey?) {
+        if (key == coverKey) return
+        val generation = ++coverGeneration
+        coverJob?.cancel(true)
+        coverKey = key
+        cover = null
+        if (key == null) return
+        val cached = coverCache[key]
+        if (cached != null && cached.expiresAt > SystemClock.elapsedRealtime()) {
+            cover = cached.cover
+            return
+        }
+        coverJob = coverExecutor.submit {
+            val result = try {
+                DiscordCoverLookup.find(key)
+            } catch (_: InterruptedException) {
+                return@submit
+            } catch (error: Exception) {
+                Log.d(TAG, "Catálogo de capas indisponível", error)
+                null
+            }
+            if (Thread.currentThread().isInterrupted) return@submit
+            exec.execute {
+                if (generation != coverGeneration || !coversEnabled || latest?.coverKey != key) return@execute
+                val ttl = if (result == null) TimeUnit.MINUTES.toMillis(5) else TimeUnit.HOURS.toMillis(12)
+                coverCache[key] = CachedCover(result, SystemClock.elapsedRealtime() + ttl)
+                if (coverCache.size > 96) coverCache.remove(coverCache.keys.first())
+                cover = result
+            }
+        }
+    }
+
     // sempre chamado na thread "exec"
     private fun syncPresence() {
-        val desired = latest
-        if (desired == null) {
+        val current = latest
+        updateCover(current?.coverKey?.takeIf { coversEnabled })
+        if (current == null) {
             if (hasActivity) nativeClear()
             hasActivity = false
             confirmed = null
@@ -120,6 +181,7 @@ object DiscordPresence {
             return
         }
 
+        val desired = current.copy(cover = cover)
         val now = SystemClock.elapsedRealtime()
         pending?.let { sent ->
             val result = nativeUpdateResult()
@@ -142,7 +204,10 @@ object DiscordPresence {
             nativeInit(APPLICATION_ID)
             ready = true
         }
-        nativeUpdate(++requestId, desired.title, desired.state, desired.start, desired.end, desired.audioInfo)
+        nativeUpdate(
+            ++requestId, desired.title, desired.state, desired.start, desired.end, desired.audioInfo,
+            desired.cover?.image.orEmpty(), desired.cover?.source.orEmpty(),
+        )
         pending = desired
         sentAtMs = now
         hasActivity = true

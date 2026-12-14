@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src blob:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>NickBar Studio</title>
+  <link rel="stylesheet" href="studio.css">
+  <script type="module" src="studio.js"></script>
+</head>
+<body>
+  <main>
+    <section class="card preview">
+      <div class="heading">
+        <h1 id="title" data-text="noTrack"></h1>
+        <button id="pick" class="primary" data-text="pick"></button>
+      </div>
+      <div class="wave-frame"><canvas id="wave" aria-hidden="true"></canvas></div>
+      <input id="seek" type="range" min="0" max="0" value="0" step=".01" data-label="seek" disabled>
+      <div class="time"><span id="position">0:00</span><span id="duration">0:00</span></div>
+      <div class="actions transport">
+        <button id="play" class="primary" disabled>
+          <span id="playIcon" aria-hidden="true">▶</span><span id="playLabel" data-text="play"></span>
+        </button>
+      </div>
+      <div class="actions loop">
+        <button id="markA" data-label="markA" disabled>A</button>
+        <button id="markB" data-label="markB" disabled>B</button>
+        <button id="clearLoop" data-text="clearLoop" disabled></button>
+      </div>
+      <div class="actions export">
+        <button id="save" class="outline" data-text="save" disabled></button>
+      </div>
+      <progress id="exportProgress" max="100" value="0" data-label="exportProgress" hidden></progress>
+      <p id="status" role="status"></p>
+      <div class="actions export-cancel">
+        <button id="cancelExport" class="outline" data-text="cancelExport" hidden></button>
+      </div>
+      <audio id="audio" preload="metadata"></audio>
+    </section>
+    <section class="card tuning">
+      <div id="presets" class="presets"></div>
+      <div id="effects"></div>
+    </section>
+  </main>
+  <dialog id="notice" aria-labelledby="noticeText">
+    <p id="noticeText"></p>
+    <button id="dismissNotice" class="primary" data-text="dismiss"></button>
+  </dialog>
+</body>
+</html>

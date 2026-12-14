@@ -2,6 +2,8 @@ const API = "https://api.soundcloud.com";
 const TOKEN_ENDPOINT = "https://secure.soundcloud.com/oauth/token";
 const TRACK_URN = /^soundcloud:tracks:[0-9]{1,20}$/;
 const STREAM_ROUTE = /^\/tracks\/(soundcloud:tracks:[0-9]{1,20})\/stream\.m3u8$/;
+const SEARCH_PATHS = new Map([["tracks", "/tracks"], ["artists", "/users"], ["playlists", "/playlists"]]);
+const SEARCH_CURSOR = /^[A-Za-z0-9._~+=:\/-]{1,512}$/;
 const noStore = { "Cache-Control": "no-store" };
 
 function json(data, status = 200) {
@@ -46,10 +48,27 @@ function publicTrack(track) {
   };
 }
 
+function publicSearchLink(item, type) {
+  const source = safeUrl(item?.permalink_url, undefined, isSoundCloud);
+  const artist = type === "artists";
+  const title = artist ? item?.username : item?.title;
+  const subtitle = artist ? item?.full_name : item?.user?.username;
+  if (!source || typeof title !== "string" || !title.trim() ||
+      (!artist && item?.sharing !== "public")) return null;
+  return {
+    id: source.href,
+    title,
+    artist: typeof subtitle === "string" && subtitle !== title ? subtitle : "",
+    source: source.href,
+    artwork: artworkUrl(artist ? item.avatar_url : item.artwork_url),
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+    if (url.pathname === "/capabilities") return json({ searchTypes: [...SEARCH_PATHS.keys()] });
     if (url.pathname !== "/search" && !STREAM_ROUTE.test(url.pathname)) {
       return json({ error: "not_found" }, 404);
     }
@@ -128,14 +147,31 @@ export class SoundCloudApi {
   async search(url) {
     const query = url.searchParams.get("q")?.trim();
     if (!query || query.length > 120) return json({ error: "invalid_query" }, 400);
-    const upstream = new URL("/tracks", API);
-    upstream.search = new URLSearchParams({ q: query, access: "playable", limit: "25" });
+    const type = url.searchParams.get("type") ?? "tracks";
+    const path = SEARCH_PATHS.get(type);
+    const cursor = url.searchParams.get("cursor");
+    if (!path || (cursor !== null && !SEARCH_CURSOR.test(cursor))) {
+      return json({ error: "invalid_search_filter" }, 400);
+    }
+    const upstream = new URL(path, API);
+    upstream.search = new URLSearchParams({ q: query, limit: "25", linked_partitioning: "true" });
+    if (type === "tracks") upstream.searchParams.set("access", "playable");
+    if (type === "playlists") upstream.searchParams.set("show_tracks", "false");
+    if (cursor) upstream.searchParams.set("cursor", cursor);
+
     const response = await this.api(upstream);
     if (!response.ok) return this.upstreamError(response);
     const data = await response.json();
-    const tracks = Array.isArray(data) ? data : data.collection;
-    if (!Array.isArray(tracks)) throw new Error("Invalid track response");
-    return json({ tracks: tracks.map(publicTrack).filter(Boolean) });
+    const items = Array.isArray(data) ? data : data.collection;
+    if (!Array.isArray(items)) throw new Error("Invalid search response");
+    const next = safeUrl(data.next_href, API, host => host === "api.soundcloud.com");
+    const nextCursor = next?.pathname === path ? next.searchParams.get("cursor") : null;
+    const pagination = nextCursor && nextCursor !== cursor && SEARCH_CURSOR.test(nextCursor)
+      ? { nextCursor } : {};
+    // Keep tracks under the old key so existing app releases can still search.
+    return type === "tracks"
+      ? json({ tracks: items.map(item => item && publicTrack(item)).filter(Boolean), ...pagination })
+      : json({ items: items.map(item => publicSearchLink(item, type)).filter(Boolean), ...pagination });
   }
 
   async stream(urn) {

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_library_order">Sort</string>
+    <string name="nb_library_order_by">Sort by</string>
+    <string name="nb_library_direction">Order</string>
+    <string name="nb_duplicates_confirm">Check for possible duplicates? The scan compares titles, artists, and track lengths in your library.</string>
+    <string name="nb_duplicates_verify">Check</string>
+    <string name="nb_duplicates_searching">Scanning your library…</string>
+    <string name="nb_duplicates_groups">Groups found · %1$d</string>
+    <string name="nb_duplicates_versions">%1$d files</string>
+    <string name="nb_duplicates_file">File name</string>
+</resources>

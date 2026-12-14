@@ -25,4 +25,11 @@
     <string name="nb_discover_search_help">Busca una canción o artista en el catálogo de Audius.</string>
     <string name="nb_discover_no_download_results">No hay pistas descargables en los resultados cargados.</string>
     <string name="nb_discover_load_more">Cargar más</string>
+    <string name="nb_discover_soundcloud_tracks">Canciones</string>
+    <string name="nb_discover_soundcloud_artists">Artistas</string>
+    <string name="nb_discover_soundcloud_playlists">Listas</string>
+    <string name="nb_discover_soundcloud_title">Solo título</string>
+    <string name="nb_discover_discord_cover">Mostrar portada en Discord</string>
+    <string name="nb_discover_discord_cover_help">Busca la portada por título y artista en catálogos en línea. Si la pista incluye el álbum, este ayuda a identificar la edición que se muestra en Discord.</string>
+    <string name="nb_discover_soundcloud_error">No se pudo buscar en SoundCloud. Inténtalo de nuevo.</string>
 </resources>

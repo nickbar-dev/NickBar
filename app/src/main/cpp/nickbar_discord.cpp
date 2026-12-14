@@ -57,7 +57,7 @@ Java_com_example_nickbar_DiscordPresence_nativeUpdateResult(JNIEnv *, jobject) {
 JNIEXPORT void JNICALL
 Java_com_example_nickbar_DiscordPresence_nativeUpdate(
         JNIEnv *env, jobject, jlong id, jstring title, jstring state, jlong startSec, jlong endSec,
-        jstring imageText) {
+        jstring imageText, jstring imageUrl, jstring imageSource) {
     if (!g_client) return;
     g_updateId = id;
     g_updateResult = -1;
@@ -75,10 +75,11 @@ Java_com_example_nickbar_DiscordPresence_nativeUpdate(
         activity.SetTimestamps(ts);
     }
 
-    // Sem uma imagem personalizada, o Discord exibe o ícone do aplicativo.
     discordpp::ActivityAssets assets;
-    assets.SetLargeImage("https://nickbar-dev.github.io/images/nickbar-player.png");
-    assets.SetLargeUrl("https://nickbar-dev.github.io/");
+    const std::string cover = toStd(env, imageUrl);
+    const std::string source = toStd(env, imageSource);
+    assets.SetLargeImage(cover.empty() ? "https://nickbar-dev.github.io/images/nickbar-player.png" : cover);
+    assets.SetLargeUrl(source.empty() ? "https://nickbar-dev.github.io/" : source);
 
     const std::string middleText = toStd(env, imageText);
     if (!middleText.empty()) {

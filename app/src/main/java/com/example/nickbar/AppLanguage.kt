@@ -50,6 +50,7 @@ internal fun localizedLabel(label: String): String = when (label) {
     "Desativada" -> ui(R.string.nb_desativada)
     "Descobrir" -> ui(R.string.nb_discover_title)
     "Desligado" -> ui(R.string.nb_desligado)
+    "Estúdio" -> ui(R.string.nb_studio_title)
     "Faixa" -> ui(R.string.nb_faixa)
     "Graves" -> ui(R.string.nb_graves)
     "Gêneros" -> ui(R.string.nb_generos)

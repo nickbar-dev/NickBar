@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 enum class Ico {
     PLAY, PAUSE, PREV, NEXT, SHUFFLE, REPEAT, QUEUE,
     SETTINGS, SEARCH, CLOSE, MORE, BACK, DOWN,
-    NOTE, PERSON, DISC, GRID, PLUS, CHECK, HANDLE, DISCOVER, FILTER,
+    NOTE, PERSON, DISC, GRID, PLUS, CHECK, HANDLE, DISCOVER, STUDIO, FILTER, DUPLICATES,
 }
 
 /** Ícone desenhado direto no Canvas, numa grade de 24x24. Leve e sempre da cor certa. */
@@ -43,6 +43,29 @@ fun PlayerIcon(kind: Ico, color: Color, modifier: Modifier = Modifier.size(24.dp
         }
 
         when (kind) {
+            Ico.DUPLICATES -> {
+                val backPage = Path().apply {
+                    moveTo(5f * s, 16f * s)
+                    quadraticBezierTo(3f * s, 16f * s, 3f * s, 14f * s)
+                    lineTo(3f * s, 5f * s)
+                    quadraticBezierTo(3f * s, 3f * s, 5f * s, 3f * s)
+                    lineTo(14f * s, 3f * s)
+                    quadraticBezierTo(16f * s, 3f * s, 16f * s, 5f * s)
+                }
+                drawPath(backPage, color, style = line)
+                drawRoundRect(color, p(8f, 8f), Size(13f * s, 13f * s), CornerRadius(2f * s), style = line)
+            }
+            Ico.STUDIO -> {
+                drawLine(color, p(5f, 13f), p(5f, 19f), sw, StrokeCap.Round)
+                drawLine(color, p(5f, 5f), p(5f, 9f), sw, StrokeCap.Round)
+                drawLine(color, p(2.5f, 11f), p(7.5f, 11f), sw, StrokeCap.Round)
+                drawLine(color, p(12f, 5f), p(12f, 13f), sw, StrokeCap.Round)
+                drawLine(color, p(12f, 17f), p(12f, 19f), sw, StrokeCap.Round)
+                drawLine(color, p(9.5f, 15f), p(14.5f, 15f), sw, StrokeCap.Round)
+                drawLine(color, p(19f, 5f), p(19f, 7f), sw, StrokeCap.Round)
+                drawLine(color, p(19f, 11f), p(19f, 19f), sw, StrokeCap.Round)
+                drawLine(color, p(16.5f, 9f), p(21.5f, 9f), sw, StrokeCap.Round)
+            }
             Ico.FILTER -> {
                 drawLine(color, p(4f, 6f), p(20f, 6f), sw, StrokeCap.Round)
                 drawLine(color, p(7f, 12f), p(17f, 12f), sw, StrokeCap.Round)

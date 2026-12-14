@@ -14,3 +14,8 @@
 # O editor usa a implementação AndroidArtwork; as classes gráficas Java SE são opcionais.
 -dontwarn java.awt.**
 -dontwarn javax.imageio.**
+
+# Studio calls these methods from its bundled WebView.
+-keepclassmembers class com.example.nickbar.StudioPage$Bridge {
+    @android.webkit.JavascriptInterface <methods>;
+}

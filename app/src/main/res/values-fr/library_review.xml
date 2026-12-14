@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_library_order">Trier</string>
+    <string name="nb_library_order_by">Trier par</string>
+    <string name="nb_library_direction">Ordre</string>
+    <string name="nb_duplicates_confirm">Rechercher des doublons possibles ? La recherche compare le titre, l’artiste et la durée des morceaux de votre bibliothèque.</string>
+    <string name="nb_duplicates_verify">Rechercher</string>
+    <string name="nb_duplicates_searching">Analyse de votre bibliothèque…</string>
+    <string name="nb_duplicates_groups">Groupes trouvés · %1$d</string>
+    <string name="nb_duplicates_versions">%1$d fichiers</string>
+    <string name="nb_duplicates_file">Nom du fichier</string>
+</resources>

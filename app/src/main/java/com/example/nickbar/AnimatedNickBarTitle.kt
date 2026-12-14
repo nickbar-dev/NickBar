@@ -4,14 +4,20 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +33,20 @@ import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+
+@Composable
+internal fun CenteredNickBarHeader(
+    title: String = "NickBar",
+    sideSpace: Dp = 52.dp,
+    start: @Composable () -> Unit,
+    end: @Composable () -> Unit = {},
+) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 52.dp), contentAlignment = Alignment.Center) {
+        AnimatedNickBarTitle(Modifier.fillMaxWidth().padding(horizontal = sideSpace), title = title)
+        Box(Modifier.align(Alignment.CenterStart)) { start() }
+        Box(Modifier.align(Alignment.CenterEnd)) { end() }
+    }
+}
 
 @Composable
 internal fun AnimatedNickBarTitle(modifier: Modifier = Modifier, title: String = "NickBar") {
@@ -62,17 +82,20 @@ internal fun NickBarTitle(
         val phase = progress.value
         val waveWidth = 27.dp.toPx() * (fontSize.value / 26f)
         val shineX = phase * (totalWidth + 2 * waveWidth) - waveWidth
-        var x = 0f
-        for (letter in letters) {
-            val distance = x + letter.size.width / 2f - shineX
-            val intensity = (1f - abs(distance) / waveWidth).coerceIn(0f, 1f)
-            val bob = sin(distance / waveWidth * PI).toFloat() * intensity * 2.5.dp.toPx()
-            drawText(
-                letter,
-                color = lerp(accent, Color.White, intensity * 0.7f),
-                topLeft = Offset((size.width - totalWidth) / 2f + x, (size.height - letter.size.height) / 2f + bob),
-            )
-            x += letter.size.width
+        val fit = (size.width / totalWidth.coerceAtLeast(1)).coerceIn(0f, 1f)
+        scale(fit, fit, pivot = center) {
+            var x = 0f
+            for (letter in letters) {
+                val distance = x + letter.size.width / 2f - shineX
+                val intensity = (1f - abs(distance) / waveWidth).coerceIn(0f, 1f)
+                val bob = sin(distance / waveWidth * PI).toFloat() * intensity * 2.5.dp.toPx()
+                drawText(
+                    letter,
+                    color = lerp(accent, Color.White, intensity * 0.7f),
+                    topLeft = Offset((size.width - totalWidth) / 2f + x, (size.height - letter.size.height) / 2f + bob),
+                )
+                x += letter.size.width
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-name = "nickbar-catalog"
+name = "nickbar-soundcloud"
 main = "worker.mjs"
 compatibility_date = "2026-12-12"
 

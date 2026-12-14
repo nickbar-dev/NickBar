@@ -215,16 +215,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     )
         private set
 
-    fun chooseSort(mode: SortMode) {
-        sort = mode
-        playbackPrefs.edit().putString("sort_mode", mode.name).apply()
-    }
     var descending by mutableStateOf(playbackPrefs.getBoolean("sort_descending", false))
         private set
 
-    fun toggleSortDirection() {
-        descending = !descending
-        playbackPrefs.edit().putBoolean("sort_descending", descending).apply()
+    internal fun setLibrarySort(mode: SortMode, descending: Boolean) {
+        sort = mode
+        this.descending = descending
+        playbackPrefs.edit()
+            .putString("sort_mode", mode.name)
+            .putBoolean("sort_descending", descending)
+            .apply()
     }
     var visualizerEnabled by mutableStateOf(playbackPrefs.getBoolean("visualizer_enabled", true))
         private set
@@ -432,9 +432,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     } catch (_: SecurityException) {
                         emptyList()
                     }
-                    val indexed = if (hasAudioPermission) MusicRepository.query(context) else downloaded
+                    val studioExports = try {
+                        MusicRepository.queryStudioExports(context)
+                    } catch (_: SecurityException) {
+                        emptyList()
+                    }
+                    val nickBarFiles = downloaded + studioExports
+                    val indexed = if (hasAudioPermission) MusicRepository.query(context) else nickBarFiles
                     val selected = if (folders.isEmpty()) indexed else folderStore.query(folders, indexed)
-                    (selected + downloaded).distinctBy(Track::id)
+                    (selected + nickBarFiles).distinctBy(Track::id)
                 }
                 val found = withContext(Dispatchers.IO) { sortLibrary(scanned) }
                 tracks = found
@@ -817,6 +823,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- controles ----------
+
+    internal fun pauseForStudio() { player.pause() }
 
     fun togglePlay() {
         if (player.mediaItemCount == 0) return

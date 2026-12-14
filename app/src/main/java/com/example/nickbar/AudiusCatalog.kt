@@ -14,7 +14,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-internal const val NICKBAR_DOWNLOAD_FOLDER = "Music/NickBar/"
 
 internal data class CatalogTrack(
     val id: String,
@@ -115,7 +114,7 @@ internal object AudiusCatalog {
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, "$name [${item.id}].${format.second}")
                     put(MediaStore.MediaColumns.MIME_TYPE, format.first)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, NICKBAR_DOWNLOAD_FOLDER)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, AUDIUS_DOWNLOAD_FOLDER)
                     put(MediaStore.MediaColumns.TITLE, item.title)
                     put(MediaStore.Audio.AudioColumns.ARTIST, item.artist)
                     put(MediaStore.Audio.AudioColumns.IS_MUSIC, 1)

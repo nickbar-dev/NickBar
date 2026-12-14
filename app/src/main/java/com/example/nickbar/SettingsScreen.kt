@@ -138,6 +138,17 @@ internal fun SettingsScreen(
                                     onCheckedChange = vm.playbackSettings::setResumeEnabled)
                             }
                             SettingsHint(ui(R.string.nb_settings_resume_help))
+                            SettingsDivider()
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Text(ui(R.string.nb_discover_discord_cover), modifier = Modifier.weight(1f))
+                                Switch(checked = DiscordPresence.showCover,
+                                    onCheckedChange = { DiscordPresence.setShowCover(context, it) })
+                            }
+                            SettingsHint(ui(R.string.nb_discover_discord_cover_help))
                         }
                         SettingsSection.VISUALIZER -> {
                             Row(Modifier.fillMaxWidth(),

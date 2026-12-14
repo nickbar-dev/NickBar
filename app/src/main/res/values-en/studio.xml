@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_studio_title">Studio</string>
+    <string name="nb_studio_web_error">Studio was interrupted. Reopen it to select your song again.</string>
+    <string name="nb_studio_reopen">Reopen Studio</string>
+    <string name="nb_studio_credit">Powered by Phy Player</string>
+</resources>

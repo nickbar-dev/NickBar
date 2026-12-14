@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_studio_title">Estudio</string>
+    <string name="nb_studio_web_error">El Estudio se interrumpió. Vuelve a abrirlo para seleccionar tu canción.</string>
+    <string name="nb_studio_reopen">Reabrir Estudio</string>
+    <string name="nb_studio_credit">Con tecnología de Phy Player</string>
+</resources>

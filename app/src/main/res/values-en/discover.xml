@@ -25,4 +25,11 @@
     <string name="nb_discover_search_help">Search the Audius catalog for a track or artist.</string>
     <string name="nb_discover_no_download_results">No downloadable tracks in the loaded results.</string>
     <string name="nb_discover_load_more">Load more</string>
+    <string name="nb_discover_soundcloud_tracks">Tracks</string>
+    <string name="nb_discover_soundcloud_artists">Artists</string>
+    <string name="nb_discover_soundcloud_playlists">Playlists</string>
+    <string name="nb_discover_soundcloud_title">Title only</string>
+    <string name="nb_discover_discord_cover">Show artwork on Discord</string>
+    <string name="nb_discover_discord_cover_help">Looks up artwork in online catalogs by track title and artist. If the track has an album tag, it helps identify the edition shown on Discord.</string>
+    <string name="nb_discover_soundcloud_error">Could not search SoundCloud. Try again.</string>
 </resources>

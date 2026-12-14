@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_library_order">Ordenar</string>
+    <string name="nb_library_order_by">Ordenar por</string>
+    <string name="nb_library_direction">Ordem</string>
+    <string name="nb_duplicates_confirm">Deseja verificar possíveis duplicatas? A busca compara o título, o artista e a duração das faixas da biblioteca.</string>
+    <string name="nb_duplicates_verify">Verificar</string>
+    <string name="nb_duplicates_searching">Verificando a biblioteca…</string>
+    <string name="nb_duplicates_groups">Grupos encontrados · %1$d</string>
+    <string name="nb_duplicates_versions">%1$d arquivos</string>
+    <string name="nb_duplicates_file">Nome do arquivo</string>
+</resources>

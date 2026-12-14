@@ -16,6 +16,7 @@
 
     <application
         android:allowBackup="true"
+        android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher"
         android:label="NickBar"
         android:roundIcon="@mipmap/ic_launcher_round"

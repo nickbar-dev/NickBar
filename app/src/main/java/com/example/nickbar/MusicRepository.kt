@@ -4,14 +4,22 @@ import android.content.ContentUris
 import android.content.Context
 import android.provider.MediaStore
 
+private const val NICKBAR_MUSIC_FOLDER = "Music/NickBar/"
+internal const val AUDIUS_DOWNLOAD_FOLDER = "${NICKBAR_MUSIC_FOLDER}Audius/"
+internal const val STUDIO_EXPORT_FOLDER = "${NICKBAR_MUSIC_FOLDER}Custom Music/"
+private const val LEGACY_STUDIO_FOLDER = "${NICKBAR_MUSIC_FOLDER}Custom/"
+
 object MusicRepository {
 
-    fun query(context: Context): List<Track> = query(context, downloadsOnly = false)
+    fun query(context: Context): List<Track> = query(context, emptyList())
 
     internal fun queryDownloads(context: Context): List<Track> =
-        query(context, downloadsOnly = true)
+        query(context, listOf(AUDIUS_DOWNLOAD_FOLDER, NICKBAR_MUSIC_FOLDER))
 
-    private fun query(context: Context, downloadsOnly: Boolean): List<Track> {
+    internal fun queryStudioExports(context: Context): List<Track> =
+        query(context, listOf(STUDIO_EXPORT_FOLDER, LEGACY_STUDIO_FOLDER))
+
+    private fun query(context: Context, paths: List<String>): List<Track> {
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
@@ -28,10 +36,14 @@ object MusicRepository {
             MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.MediaColumns.VOLUME_NAME,
         )
-        val selection = if (downloadsOnly) {
-            "${MediaStore.MediaColumns.RELATIVE_PATH} = ? AND ${MediaStore.MediaColumns.IS_PENDING} = 0"
-        } else "${MediaStore.Audio.Media.IS_MUSIC} != 0"
-        val selectionArgs = if (downloadsOnly) arrayOf(NICKBAR_DOWNLOAD_FOLDER) else null
+        val pending = "${MediaStore.MediaColumns.IS_PENDING} = 0"
+        val selection = if (paths.isEmpty()) {
+            "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND $pending"
+        } else {
+            val placeholders = paths.joinToString(", ") { "?" }
+            "${MediaStore.MediaColumns.RELATIVE_PATH} IN ($placeholders) AND $pending"
+        }
+        val selectionArgs = paths.takeUnless { it.isEmpty() }?.toTypedArray()
         val sort = "${MediaStore.Audio.Media.ARTIST} COLLATE NOCASE ASC, " +
             "${MediaStore.Audio.Media.ALBUM} COLLATE NOCASE ASC, " +
             "${MediaStore.Audio.Media.TRACK} ASC"

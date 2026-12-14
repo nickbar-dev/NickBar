@@ -20,11 +20,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -33,21 +32,19 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -64,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
@@ -74,6 +72,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -162,13 +162,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class DuplicateCheck { CLOSED, CONFIRM, RESULTS }
+
 private enum class NavTab(val label: String, val icon: Ico) {
     SONGS("Músicas", Ico.NOTE),
     ARTISTS("Artistas", Ico.PERSON),
     ALBUMS("Álbuns", Ico.DISC),
+    DISCOVER("Descobrir", Ico.DISCOVER),
     PLAYLISTS("Playlists", Ico.QUEUE),
     GENRES("Gêneros", Ico.GRID),
-    DISCOVER("Descobrir", Ico.DISCOVER),
+    STUDIO("Estúdio", Ico.STUDIO),
 }
 
 @UnstableApi
@@ -277,7 +280,8 @@ fun App(
         }
     }
 
-    var tabIndex by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(NavTab.SONGS) }
+    var studioReturn by rememberSaveable { mutableStateOf(NavTab.SONGS) }
     var searching by rememberSaveable { mutableStateOf(false) }
     val searchKeyboard = searching && WindowInsets.ime.getBottom(LocalDensity.current) > 0
     var detail by remember { mutableStateOf<Detail?>(null) }
@@ -285,15 +289,32 @@ fun App(
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    val discovering = NavTab.entries[tabIndex] == NavTab.DISCOVER
+    var duplicateCheck by rememberSaveable { mutableStateOf(DuplicateCheck.CLOSED) }
     val libraryState = rememberSaveableStateHolder()
+    val tabState = rememberSaveableStateHolder()
+    val discoverSession = remember(scope) { DiscoverSession(scope) }
+
+    fun selectTab(next: NavTab) {
+        if (next == NavTab.STUDIO && tab != NavTab.STUDIO) {
+            studioReturn = tab
+            vm.pauseForStudio()
+        }
+        if (next == NavTab.DISCOVER || next == NavTab.STUDIO) {
+            searching = false
+            vm.query = ""
+        }
+        if (tab == NavTab.DISCOVER && next != tab) discoverSession.cancelOpening()
+        detail = null
+        tab = next
+    }
 
     // o último BackHandler declarado é o que vale primeiro
-    BackHandler(enabled = discovering) { tabIndex = NavTab.SONGS.ordinal }
+    BackHandler(enabled = tab == NavTab.DISCOVER) { selectTab(NavTab.SONGS) }
     BackHandler(enabled = searching) { searching = false; vm.query = "" }
     BackHandler(enabled = detail != null) { detail = null }
     BackHandler(enabled = showPlayer) { showPlayer = false }
     BackHandler(enabled = showQueue) { showQueue = false }
+    BackHandler(enabled = tab == NavTab.STUDIO) { selectTab(studioReturn) }
 
     AnimatedContent(
         targetState = showSettings,
@@ -343,81 +364,70 @@ fun App(
                     bottomBar = {
                         if (!searchKeyboard) {
                             Column {
-                                MiniPlayer(vm) { showPlayer = true }
-                                NavigationBar(containerColor = Panel) {
-                                    NavTab.entries.forEachIndexed { i, t ->
-                                        NavigationBarItem(
-                                            selected = i == tabIndex,
-                                            onClick = {
-                                                tabIndex = i
-                                                detail = null
-                                                if (t == NavTab.DISCOVER) {
-                                                    searching = false
-                                                    vm.query = ""
-                                                }
-                                            },
-                                            icon = { PlayerIcon(t.icon, if (i == tabIndex) Accent else TextDim, Modifier.size(24.dp)) },
-                                            label = { Text(localizedLabel(t.label), fontSize = 10.sp, maxLines = 1, softWrap = false) },
-                                            colors = NavigationBarItemDefaults.colors(
-                                                selectedTextColor = Accent,
-                                                unselectedTextColor = TextDim,
-                                                indicatorColor = PanelHi,
-                                            ),
-                                        )
-                                    }
-                                }
+                                if (tab != NavTab.STUDIO) MiniPlayer(vm) { showPlayer = true }
+                                MainNavigation(tab, ::selectTab)
                             }
                         }
                     },
                 ) { padding ->
-                    Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-                        DiscoverScreen(
-                            active = discovering,
-                            vm = vm,
-                            onLibraryChanged = { vm.load(granted, refresh = true) },
-                            onOpenPlayer = { showPlayer = true },
-                        )
-                        if (!discovering) Column(Modifier.fillMaxSize()) {
-                            TopBar(
-                                searching = searching,
-                                onSettings = { showSettings = true },
-                                onSearch = {
-                                    searching = !searching
-                                    if (!searching) vm.query = ""
-                                },
+                    AnimatedContent(
+                        targetState = tab,
+                        modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+                            .imePadding().clipToBounds(),
+                        transitionSpec = { pageMotion(targetState.ordinal > initialState.ordinal) },
+                        label = "Troca de abas",
+                    ) { visibleTab ->
+                        when (visibleTab) {
+                            NavTab.DISCOVER -> tabState.SaveableStateProvider(visibleTab.name) {
+                                DiscoverScreen(
+                                    active = tab == NavTab.DISCOVER,
+                                    vm = vm,
+                                    session = discoverSession,
+                                    onLibraryChanged = { vm.load(granted, refresh = true) },
+                                    onOpenPlayer = { showPlayer = true },
+                                )
+                            }
+                            NavTab.STUDIO -> StudioScreen(
+                                active = tab == NavTab.STUDIO,
+                                onClose = { selectTab(studioReturn) },
+                                onExported = { vm.load(granted, refresh = true) },
                             )
-                            AnimatedVisibility(searching, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) { SearchField(vm) }
-
-                            AnimatedContent(
-                                targetState = detail,
-                                modifier = Modifier.fillMaxSize().clipToBounds(),
-                                transitionSpec = { pageMotion(targetState != null) },
-                                label = "Library details",
-                            ) { d ->
-                                when {
-                                    vm.libraryLoading -> Hint(ui(R.string.nb_buscando_musicas))
-                                    vm.libraryError != null -> Hint(vm.libraryError.orEmpty())
-                                    !granted && vm.musicFolders.isEmpty() && vm.tracks.isEmpty() ->
-                                        Hint(ui(R.string.nb_permita_o_acesso_ao_audio_ou_escolha_uma_pasta_nas_configuracoes))
-                                    vm.tracks.isEmpty() -> Hint(
-                                        if (vm.musicFolders.isEmpty()) ui(R.string.nb_nenhuma_musica_encontrada_no_aparelho)
-                                        else ui(R.string.nb_nenhuma_musica_encontrada_nas_pastas_selecionadas),
-                                    )
-                                    d != null -> DetailScreen(vm, d, onBack = { detail = null }, onAdd = { addTarget = it })
-                                    else -> AnimatedContent(
-                                        targetState = NavTab.entries[tabIndex],
-                                        modifier = Modifier.fillMaxSize().clipToBounds(),
-                                        transitionSpec = {
-                                            pageMotion(targetState.ordinal > initialState.ordinal)
+                            else -> tabState.SaveableStateProvider(visibleTab.name) {
+                                Column(Modifier.fillMaxSize()) {
+                                    val showSearch = visibleTab == tab && searching
+                                    TopBar(
+                                        searching = showSearch,
+                                        onSettings = { showSettings = true },
+                                        onDuplicates = if (visibleTab == NavTab.SONGS) {
+                                            { duplicateCheck = DuplicateCheck.CONFIRM }
+                                        } else null,
+                                        onSearch = {
+                                            searching = !searching
+                                            if (!searching) vm.query = ""
                                         },
-                                        label = "Troca de abas",
-                                    ) { activeTab ->
-                                        when (activeTab) {
-                                            NavTab.DISCOVER -> Unit
-                                            NavTab.SONGS ->
-                                                Column(Modifier.fillMaxSize()) {
-                                                    SortFilter(vm)
-                                                    LibraryShortcuts(vm)
+                                    )
+                                    AnimatedVisibility(showSearch, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
+                                        SearchField(vm)
+                                    }
+                                    AnimatedContent(
+                                        targetState = detail.takeIf { visibleTab == tab },
+                                        modifier = Modifier.fillMaxSize().clipToBounds(),
+                                        transitionSpec = { pageMotion(targetState != null) },
+                                        label = "Library details",
+                                    ) { d ->
+                                        when {
+                                            vm.libraryLoading -> Hint(ui(R.string.nb_buscando_musicas))
+                                            vm.libraryError != null -> Hint(vm.libraryError.orEmpty())
+                                            !granted && vm.musicFolders.isEmpty() && vm.tracks.isEmpty() ->
+                                                Hint(ui(R.string.nb_permita_o_acesso_ao_audio_ou_escolha_uma_pasta_nas_configuracoes))
+                                            vm.tracks.isEmpty() -> Hint(
+                                                if (vm.musicFolders.isEmpty()) ui(R.string.nb_nenhuma_musica_encontrada_no_aparelho)
+                                                else ui(R.string.nb_nenhuma_musica_encontrada_nas_pastas_selecionadas),
+                                            )
+                                            d != null -> DetailScreen(vm, d, onBack = { detail = null }, onAdd = { addTarget = it })
+                                            else -> when (visibleTab) {
+                                                NavTab.SONGS -> Column(Modifier.fillMaxSize()) {
+                                                    LibrarySortButton(vm)
                                                     if (vm.visible.isEmpty()) {
                                                         Hint("Nada encontrado pra \"${vm.query}\".")
                                                     } else {
@@ -428,23 +438,25 @@ fun App(
                                                         )
                                                     }
                                                 }
-                                            NavTab.ARTISTS -> GroupList(filterGroups(vm.artists, vm.query)) {
-                                                detail = Detail(it.title, it.subtitle, it.tracks)
+                                                NavTab.ARTISTS -> GroupList(filterGroups(vm.artists, vm.query)) {
+                                                    detail = Detail(it.title, it.subtitle, it.tracks)
+                                                }
+                                                NavTab.ALBUMS -> GroupList(filterGroups(vm.albums, vm.query)) {
+                                                    detail = Detail(it.title, it.subtitle, it.tracks)
+                                                }
+                                                NavTab.GENRES -> GroupList(filterGroups(vm.genres, vm.query)) {
+                                                    detail = Detail(it.title, it.subtitle, it.tracks)
+                                                }
+                                                NavTab.PLAYLISTS -> PlaylistsScreen(
+                                                    vm = vm,
+                                                    onOpenMostPlayed = {
+                                                        detail = Detail(ui(R.string.nb_most_played), "", emptyList(),
+                                                            mostPlayed = true)
+                                                    },
+                                                    onOpen = { p -> detail = Detail(p.name, "", emptyList(), p.id) },
+                                                )
+                                                NavTab.DISCOVER, NavTab.STUDIO -> Unit
                                             }
-                                            NavTab.ALBUMS -> GroupList(filterGroups(vm.albums, vm.query)) {
-                                                detail = Detail(it.title, it.subtitle, it.tracks)
-                                            }
-                                            NavTab.GENRES -> GroupList(filterGroups(vm.genres, vm.query)) {
-                                                detail = Detail(it.title, it.subtitle, it.tracks)
-                                            }
-                                            NavTab.PLAYLISTS -> PlaylistsScreen(
-                                                vm = vm,
-                                                onOpenMostPlayed = {
-                                                    detail = Detail(ui(R.string.nb_most_played), "", emptyList(),
-                                                        mostPlayed = true)
-                                                },
-                                                onOpen = { p -> detail = Detail(p.name, "", emptyList(), p.id) },
-                                            )
                                         }
                                     }
                                 }
@@ -468,6 +480,15 @@ fun App(
         }
     }
 
+    when (duplicateCheck) {
+        DuplicateCheck.CONFIRM -> DuplicateCheckConfirmation(
+            onVerify = { duplicateCheck = DuplicateCheck.RESULTS },
+            onClose = { duplicateCheck = DuplicateCheck.CLOSED },
+        )
+        DuplicateCheck.RESULTS -> DuplicatesDialog(vm) { duplicateCheck = DuplicateCheck.CLOSED }
+        DuplicateCheck.CLOSED -> Unit
+    }
+
     addTarget?.let { AddToPlaylistDialog(vm, it) { addTarget = null } }
     vm.tagTarget?.let { track ->
         TrackTagsDialog(vm, track)
@@ -475,18 +496,69 @@ fun App(
 }
 
 @Composable
-private fun TopBar(searching: Boolean, onSettings: () -> Unit, onSearch: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconBtn(
-            Ico.SETTINGS, onSettings,
-            modifier = Modifier.semantics { contentDescription = ui(R.string.nb_configuracoes) },
-        )
-        AnimatedNickBarTitle(Modifier.weight(1f))
-        IconBtn(if (searching) Ico.CLOSE else Ico.SEARCH, onSearch)
+private fun MainNavigation(selected: NavTab, onSelect: (NavTab) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding()) {
+        val labelSize = if (maxWidth < 375.dp) 9.sp else 10.sp
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
+            for (tab in NavTab.entries) {
+                val active = tab == selected
+                val color = if (active) Accent else TextDim
+                Column(
+                    Modifier.weight(1f).heightIn(min = 60.dp)
+                        .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
+                        .padding(horizontal = 1.dp, vertical = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.widthIn(max = 60.dp).fillMaxWidth(.83f).height(29.dp)
+                            .background(if (active) PanelHi else Color.Transparent, RoundedCornerShape(50)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        PlayerIcon(tab.icon, color, Modifier.size(22.dp))
+                    }
+                    Text(
+                        localizedLabel(tab.label),
+                        color = color,
+                        fontSize = labelSize,
+                        lineHeight = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun TopBar(
+    searching: Boolean,
+    onSettings: () -> Unit,
+    onSearch: () -> Unit,
+    onDuplicates: (() -> Unit)?,
+) {
+    CenteredNickBarHeader(
+        sideSpace = if (onDuplicates == null) 52.dp else 92.dp,
+        start = {
+            val settingsLabel = ui(R.string.nb_configuracoes)
+            IconBtn(Ico.SETTINGS, onSettings, modifier = Modifier.semantics { contentDescription = settingsLabel })
+        },
+        end = {
+            Row {
+                if (onDuplicates != null) {
+                    val label = ui(R.string.nb_duplicates)
+                    IconBtn(Ico.DUPLICATES, onDuplicates, modifier = Modifier.semantics { contentDescription = label })
+                }
+                val searchLabel = ui(if (searching) R.string.nb_fechar else R.string.nb_buscar)
+                IconBtn(
+                    if (searching) Ico.CLOSE else Ico.SEARCH, onSearch,
+                    modifier = Modifier.semantics { contentDescription = searchLabel },
+                )
+            }
+        },
+    )
 }
 
 @Composable
@@ -510,40 +582,6 @@ private fun SearchField(vm: PlayerViewModel) {
             unfocusedPlaceholderColor = TextDim,
         ),
     )
-}
-
-@Composable
-private fun SortFilter(vm: PlayerViewModel) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (mode in SortMode.entries) {
-            FilterChip(
-                shape = RoundedCornerShape(50),
-                selected = vm.sort == mode,
-                onClick = { vm.chooseSort(mode) },
-                label = {
-                    Text(when (mode) {
-                        SortMode.ARTIST -> ui(R.string.nb_artista)
-                        SortMode.ALBUM -> ui(R.string.nb_album)
-                        SortMode.TITLE -> ui(R.string.nb_titulo)
-                    }, fontSize = 12.sp)
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = PanelHi, selectedLabelColor = Accent,
-                    containerColor = Panel, labelColor = TextDim,
-                ),
-            )
-        }
-        SuggestionChip(
-            onClick = vm::toggleSortDirection,
-            label = { Text(if (vm.descending) "Z–A" else "A–Z", fontSize = 12.sp) },
-            shape = RoundedCornerShape(50),
-            colors = SuggestionChipDefaults.suggestionChipColors(containerColor = Panel, labelColor = TextMain),
-        )
-    }
 }
 
 @Composable
