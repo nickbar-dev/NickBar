@@ -253,6 +253,94 @@ internal object RankingAccount {
         }
     }
 
+    suspend fun storyAccess(): StoryAccess {
+        val response = storyAccountRequest("/api/community/account", "GET")
+        val entries = response.getJSONArray("ownStories")
+        val accountKey = response.getString("accountKey")
+        require(accountKey.matches(Regex("[a-f0-9-]{36}")))
+        return StoryAccess(accountKey, response.getBoolean("admin"), response.getBoolean("canPublish"),
+            List(entries.length()) { entries.getString(it) }.toSet())
+    }
+
+    suspend fun publishOfficialStory(cards: List<StoryCard>, audio: StoryAudioUpload?) {
+        val body = JSONObject().put("cards", org.json.JSONArray().apply {
+            cards.forEach { card -> put(JSONObject().put("text", card.text).put("image", card.image)) }
+        })
+        if (audio != null) body.put("audio", audio.json())
+        profile?.avatar?.let { body.put("avatar", it) }
+        profile?.let { body.put("authorName", it.name ?: it.username) }
+        try {
+            storyAccountRequest("/api/community/account", "POST", body)
+        } catch (error: RequestError) {
+            if (error.status == 409) throw OfficialStoryLimitException()
+            throw error
+        }
+    }
+
+    suspend fun removeOfficialStory(id: String, admin: Boolean) {
+        val path = if (admin) "/api/admin/story/" else "/api/community/stories/"
+        storyAccountRequest(path + id, "DELETE")
+    }
+
+    suspend fun reportStory(id: String, reason: StoryReportReason) {
+        storyAccountRequest("/api/community/stories/$id/report?reason=${reason.apiValue}", "POST")
+    }
+
+    suspend fun storyReports(): List<StoryReport> {
+        val items = storyAccountRequest("/api/admin/community/reports", "GET").getJSONArray("reports")
+        return (0 until items.length()).mapNotNull { index ->
+            val entry = items.getJSONObject(index)
+            val reason = StoryReportReason.entries.firstOrNull { it.apiValue == entry.getString("reason") }
+                ?: return@mapNotNull null
+            StoryReport(entry.getString("id"), entry.getString("authorName"), reason, entry.getInt("count"))
+        }
+    }
+
+    suspend fun dismissStoryReports(id: String) {
+        storyAccountRequest("/api/admin/community/reports/$id", "DELETE")
+    }
+
+    suspend fun loadStoryForReview(id: String): StoryReview {
+        val current = session ?: throw RequestError(401)
+        if (BuildConfig.STORIES_URL.isBlank() || deletionPending) throw RequestError(403)
+        val token = tokenFor(current)
+        val response = request(BuildConfig.STORIES_URL + "/api/admin/community/reports/$id", "GET",
+            token = token, maxBytes = 720_000)
+        if (session !== current) throw RequestError(401)
+        val data = response.getJSONObject("story")
+        val summary = parseStorySummary(data, response.getLong("serverTime"), SystemClock.elapsedRealtime())
+            ?: throw IOException("Invalid story")
+        return StoryReview(requireNotNull(parseStoryCards(summary, data)), token)
+    }
+
+    suspend fun officialStoryLiked(id: String, liked: Boolean? = null): Boolean {
+        val method = when (liked) {
+            true -> "PUT"
+            false -> "DELETE"
+            null -> "GET"
+        }
+        return storyReactionRequest(id, "", method).getBoolean("liked")
+    }
+
+    suspend fun officialStoryLikes(id: String, offset: Int): Pair<List<String>, Boolean> {
+        val response = storyReactionRequest(id, "/users?offset=$offset", "GET")
+        val names = response.getJSONArray("names")
+        return List(names.length().coerceAtMost(50)) { names.getString(it) } to response.optBoolean("hasMore")
+    }
+
+    private suspend fun storyReactionRequest(id: String, suffix: String, method: String): JSONObject {
+        require(id.matches(Regex("[a-f0-9-]{36}")))
+        return storyAccountRequest("/api/stories/$id/likes" + suffix, method)
+    }
+
+    private suspend fun storyAccountRequest(path: String, method: String, body: JSONObject? = null): JSONObject {
+        val current = session ?: throw RequestError(401)
+        if (BuildConfig.STORIES_URL.isBlank() || deletionPending) throw RequestError(403)
+        val result = request(BuildConfig.STORIES_URL + path, method, body, tokenFor(current))
+        if (session !== current) throw RequestError(401)
+        return result
+    }
+
     suspend fun deleteAccount() {
         val current = session ?: throw RequestError(401)
         setParticipationEnabled(false)
@@ -289,7 +377,7 @@ internal object RankingAccount {
 
     private suspend fun request(
         url: String, method: String, body: JSONObject? = null,
-        token: String? = null, apiKey: String? = null,
+        token: String? = null, apiKey: String? = null, maxBytes: Int = 64 * 1024,
     ): JSONObject = withContext(Dispatchers.IO) {
         val connection = URL(url).openConnection() as HttpsURLConnection
         try {
@@ -326,7 +414,7 @@ internal object RankingAccount {
                 }
                 throw RequestError(status, apiCode)
             }
-            val raw = connection.inputStream.use { it.readLimited(64 * 1024).toString(Charsets.UTF_8) }
+            val raw = connection.inputStream.use { it.readLimited(maxBytes).toString(Charsets.UTF_8) }
             if (raw.isBlank()) JSONObject() else try {
                 JSONObject(raw)
             } catch (error: org.json.JSONException) {

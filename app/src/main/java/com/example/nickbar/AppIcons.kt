@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 enum class Ico {
-    PLAY, PAUSE, PREV, NEXT, SHUFFLE, REPEAT, QUEUE,
+    PLAY, PAUSE, PREV, NEXT, SHUFFLE, REPEAT, QUEUE, SOUND, SOUND_OFF,
     SETTINGS, SEARCH, CLOSE, MORE, BACK, DOWN,
-    NOTE, PERSON, DISC, GRID, PLUS, CHECK, HANDLE, DISCOVER, STUDIO, FILTER, DUPLICATES,
+    NOTE, PERSON, DISC, GRID, PLUS, CHECK, HANDLE, DISCOVER, STUDIO, FILTER, DUPLICATES, HEART, HEART_FILLED,
 }
 
 /** Ícone desenhado direto no Canvas, numa grade de 24x24. Leve e sempre da cor certa. */
@@ -43,6 +43,17 @@ fun PlayerIcon(kind: Ico, color: Color, modifier: Modifier = Modifier.size(24.dp
         }
 
         when (kind) {
+            Ico.HEART, Ico.HEART_FILLED -> {
+                val heart = Path().apply {
+                    moveTo(12 * s, 20 * s)
+                    cubicTo(8 * s, 17 * s, 3 * s, 13 * s, 3 * s, 8 * s)
+                    cubicTo(3 * s, 3 * s, 9 * s, 2 * s, 12 * s, 7 * s)
+                    cubicTo(15 * s, 2 * s, 21 * s, 3 * s, 21 * s, 8 * s)
+                    cubicTo(21 * s, 13 * s, 16 * s, 17 * s, 12 * s, 20 * s)
+                    close()
+                }
+                if (kind == Ico.HEART_FILLED) drawPath(heart, color) else drawPath(heart, color, style = line)
+            }
             Ico.DUPLICATES -> {
                 val backPage = Path().apply {
                     moveTo(5f * s, 16f * s)
@@ -99,6 +110,28 @@ fun PlayerIcon(kind: Ico, color: Color, modifier: Modifier = Modifier.size(24.dp
             Ico.PAUSE -> {
                 drawRoundRect(color, p(6f, 5f), Size(4f * s, 14f * s), CornerRadius(1f * s))
                 drawRoundRect(color, p(14f, 5f), Size(4f * s, 14f * s), CornerRadius(1f * s))
+            }
+            Ico.SOUND, Ico.SOUND_OFF -> {
+                val speaker = Path().apply {
+                    moveTo(4f * s, 9f * s)
+                    lineTo(8f * s, 9f * s)
+                    lineTo(13f * s, 5f * s)
+                    lineTo(13f * s, 19f * s)
+                    lineTo(8f * s, 15f * s)
+                    lineTo(4f * s, 15f * s)
+                    close()
+                }
+                drawPath(speaker, color, style = line)
+                if (kind == Ico.SOUND_OFF) {
+                    drawLine(color, p(17f, 10f), p(21f, 14f), sw, StrokeCap.Round)
+                    drawLine(color, p(21f, 10f), p(17f, 14f), sw, StrokeCap.Round)
+                } else {
+                    val wave = Path().apply {
+                        moveTo(17f * s, 8f * s)
+                        quadraticBezierTo(21f * s, 12f * s, 17f * s, 16f * s)
+                    }
+                    drawPath(wave, color, style = line)
+                }
             }
             Ico.PREV -> {
                 drawRoundRect(color, p(5f, 5f), Size(2f * s, 14f * s), CornerRadius(1f * s))

@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
@@ -66,6 +67,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -293,6 +295,72 @@ fun App(
     val libraryState = rememberSaveableStateHolder()
     val tabState = rememberSaveableStateHolder()
     val discoverSession = remember(scope) { DiscoverSession(scope) }
+    var storyRevision by remember { mutableIntStateOf(0) }
+    var storyNotice by remember { mutableStateOf(false) }
+    var storyNoticeText by remember { mutableIntStateOf(R.string.nb_story_published) }
+    var catalogOpen by rememberSaveable { mutableStateOf(false) }
+    var showModeration by remember { mutableStateOf(false) }
+    var review by remember { mutableStateOf<StoryReview?>(null) }
+    var editingStory by rememberSaveable { mutableStateOf(false) }
+    var editorAdmin by rememberSaveable { mutableStateOf(false) }
+    var editorAccount by rememberSaveable { mutableStateOf("") }
+    val catalog = rememberStoryCatalog(ready, catalogOpen, storyRevision)
+    val storyAccess = rememberStoryAccess(ready && catalogOpen, storyRevision)
+    val stories = catalog.stories
+    val storyAdmin = storyAccess?.admin == true
+    val storyPrefs = remember(ctx) { ctx.getSharedPreferences("nickbar_stories", android.content.Context.MODE_PRIVATE) }
+    var seenStories by remember(storyPrefs) {
+        mutableStateOf(storyPrefs.getStringSet("seen_stories", emptySet()).orEmpty().toSet() +
+            listOfNotNull(storyPrefs.getString("seen", null)))
+    }
+    var openStoryId by remember { mutableStateOf<String?>(null) }
+    var loadedStory by remember { mutableStateOf<OfficialStory?>(null) }
+    var storyOrigin by remember { mutableStateOf(Offset.Zero) }
+    var storyStartAtEnd by remember { mutableStateOf(false) }
+    val currentStory = stories.firstOrNull { it.id == openStoryId }
+    val storyAvatar = stories.firstOrNull { it.official && it.id !in seenStories }
+        ?: stories.firstOrNull { it.official }
+    val signedIn = RankingAccount.signedIn && !RankingAccount.deletionPending
+    LaunchedEffect(signedIn) {
+        if (!signedIn) {
+            review = null
+            showModeration = false
+            editingStory = false
+        }
+    }
+
+    LaunchedEffect(storyNotice, storyNoticeText) {
+        if (storyNotice) {
+            kotlinx.coroutines.delay(3000)
+            storyNotice = false
+        }
+    }
+
+    LaunchedEffect(currentStory?.id) {
+        val summary = currentStory
+        if (summary == null) {
+            loadedStory = null
+            openStoryId = null
+            return@LaunchedEffect
+        }
+        val result = try {
+            loadOfficialStory(summary)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
+        }
+        if (result == null) {
+            loadedStory = null
+            openStoryId = null
+            storyNoticeText = R.string.nb_story_load_error
+            storyNotice = true
+        } else {
+            loadedStory = result
+            seenStories = (seenStories + summary.id).intersect(stories.map { it.id }.toSet())
+            storyPrefs.edit().putStringSet("seen_stories", seenStories).apply()
+        }
+    }
 
     fun selectTab(next: NavTab) {
         if (next == NavTab.STUDIO && tab != NavTab.STUDIO) {
@@ -316,7 +384,43 @@ fun App(
     BackHandler(enabled = showQueue) { showQueue = false }
     BackHandler(enabled = tab == NavTab.STUDIO) { selectTab(studioReturn) }
 
-    AnimatedContent(
+    BackHandler(enabled = catalogOpen) { catalogOpen = false }
+
+    if (signedIn && editingStory && editorAccount.isNotBlank()) {
+        OfficialStoryEditor(
+            activeStories = if (editorAdmin) stories.count { it.official } else storyAccess?.ownStories?.size ?: 0,
+            admin = editorAdmin,
+            accountKey = editorAccount,
+            onDismiss = { editingStory = false },
+            onPublished = {
+                editingStory = false
+                storyRevision++
+                storyNoticeText = R.string.nb_story_published
+                storyNotice = true
+            },
+        )
+        return
+    }
+
+    if (catalogOpen) {
+        StoryCatalogScreen(
+            catalog, storyAccess, seenStories,
+            onClose = { catalogOpen = false },
+            onPublish = {
+                storyAccess?.takeIf { it.canPublish }?.let {
+                    editorAccount = it.accountKey
+                    editorAdmin = it.admin
+                    editingStory = true
+                }
+            },
+            onModerate = { showModeration = true },
+            onRetry = { storyRevision++ },
+            onOpen = { story ->
+                storyStartAtEnd = false
+                openStoryId = story.id
+            },
+        )
+    } else AnimatedContent(
         targetState = showSettings,
         modifier = Modifier.fillMaxSize().background(Bg).clipToBounds(),
         transitionSpec = { pageMotion(targetState) },
@@ -398,6 +502,14 @@ fun App(
                                     TopBar(
                                         searching = showSearch,
                                         onSettings = { showSettings = true },
+                                        storySeen = stories.all { it.id in seenStories },
+                                        storyAvatar = storyAvatar,
+                                        onStory = if (visibleTab == NavTab.SONGS && BuildConfig.STORIES_URL.isNotBlank()) {
+                                            { origin ->
+                                                storyOrigin = origin
+                                                catalogOpen = true
+                                            }
+                                        } else null,
                                         onDuplicates = if (visibleTab == NavTab.SONGS) {
                                             { duplicateCheck = DuplicateCheck.CONFIRM }
                                         } else null,
@@ -480,6 +592,76 @@ fun App(
         }
     }
 
+    AnimatedVisibility(
+        visible = storyNotice,
+        modifier = Modifier.fillMaxWidth().statusBarsPadding(),
+        enter = androidx.compose.animation.slideInVertically { -it } + fadeIn(),
+        exit = androidx.compose.animation.slideOutVertically { -it } + fadeOut(),
+    ) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+            Text(ui(storyNoticeText), Modifier.background(PanelHi, RoundedCornerShape(16.dp)).padding(12.dp),
+                color = TextMain)
+        }
+    }
+
+    loadedStory?.takeIf { currentStory != null && catalogOpen }?.let { story ->
+        // Official stories play in sequence. Each community row opens just that author's story.
+        val playlist = if (story.summary.official) stories.filter { it.official } else listOf(story.summary)
+        val position = playlist.indexOfFirst { it.id == story.id }
+        val next = if (position >= 0) playlist.getOrNull(position + 1) else null
+        val previous = playlist.getOrNull(position - 1)
+        val ownsStory = story.id in storyAccess?.ownStories.orEmpty()
+        OfficialStoryViewer(
+            story, storyOrigin,
+            feed = playlist,
+            switching = story.id != openStoryId,
+            startAtEnd = storyStartAtEnd,
+            canReport = signedIn && !story.summary.official && !ownsStory,
+            admin = storyAdmin,
+            onRemoved = if (storyAdmin || ownsStory) {
+                {
+                    storyStartAtEnd = false
+                    openStoryId = next?.id
+                    storyRevision++
+                    storyNoticeText = R.string.nb_story_removed
+                    storyNotice = true
+                }
+            } else null,
+            onPrevious = previous?.let { item ->
+                {
+                    storyStartAtEnd = true
+                    openStoryId = item.id
+                }
+            },
+            onFinished = {
+                storyStartAtEnd = false
+                openStoryId = next?.id
+            },
+            onClose = { openStoryId = null },
+        )
+    }
+
+    if (catalogOpen && storyAdmin && showModeration) {
+        val openedReview = review
+        if (openedReview == null) {
+            StoryModerationDialog(storyRevision, onClose = { showModeration = false }, onReview = { review = it })
+        } else {
+            OfficialStoryViewer(
+                openedReview.story, storyOrigin,
+                feed = listOf(openedReview.story.summary),
+                switching = false,
+                startAtEnd = false,
+                canReport = false,
+                admin = true,
+                onRemoved = { review = null; storyRevision++ },
+                reviewToken = openedReview.token,
+                onPrevious = null,
+                onFinished = { review = null },
+                onClose = { review = null },
+            )
+        }
+    }
+
     when (duplicateCheck) {
         DuplicateCheck.CONFIRM -> DuplicateCheckConfirmation(
             onVerify = { duplicateCheck = DuplicateCheck.RESULTS },
@@ -538,12 +720,18 @@ private fun TopBar(
     onSettings: () -> Unit,
     onSearch: () -> Unit,
     onDuplicates: (() -> Unit)?,
+    storySeen: Boolean,
+    storyAvatar: OfficialStorySummary?,
+    onStory: ((Offset) -> Unit)?,
 ) {
     CenteredNickBarHeader(
-        sideSpace = if (onDuplicates == null) 52.dp else 92.dp,
+        sideSpace = if (onDuplicates == null && onStory == null) 52.dp else 92.dp,
         start = {
             val settingsLabel = ui(R.string.nb_configuracoes)
-            IconBtn(Ico.SETTINGS, onSettings, modifier = Modifier.semantics { contentDescription = settingsLabel })
+            Row {
+                IconBtn(Ico.SETTINGS, onSettings, modifier = Modifier.semantics { contentDescription = settingsLabel })
+                if (onStory != null) OfficialStoryButton(storySeen, storyAvatar, onStory)
+            }
         },
         end = {
             Row {
