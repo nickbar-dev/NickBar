@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 enum class Ico {
     PLAY, PAUSE, PREV, NEXT, SHUFFLE, REPEAT, QUEUE, SOUND, SOUND_OFF,
     SETTINGS, SEARCH, CLOSE, MORE, BACK, DOWN,
-    NOTE, PERSON, DISC, GRID, PLUS, CHECK, HANDLE, DISCOVER, STUDIO, FILTER, DUPLICATES, HEART, HEART_FILLED,
+    NOTE, PERSON, DISC, GRID, PLUS, CHECK, HANDLE, DISCOVER, STUDIO, FILTER, DUPLICATES, HEART, HEART_FILLED, STORY_TEXT, STORY_BACKGROUND, STORY_IMAGE, DOWNLOAD,
 }
 
 /** Ícone desenhado direto no Canvas, numa grade de 24x24. Leve e sempre da cor certa. */
@@ -43,6 +43,24 @@ fun PlayerIcon(kind: Ico, color: Color, modifier: Modifier = Modifier.size(24.dp
         }
 
         when (kind) {
+            Ico.STORY_TEXT -> {
+                drawLine(color, p(5f, 6f), p(19f, 6f), sw, StrokeCap.Round)
+                drawLine(color, p(12f, 6f), p(12f, 18f), sw, StrokeCap.Round)
+                drawLine(color, p(9f, 18f), p(15f, 18f), sw, StrokeCap.Round)
+            }
+            Ico.STORY_BACKGROUND, Ico.STORY_IMAGE -> {
+                drawRoundRect(color, p(3f, 4f), Size(18f * s, 16f * s), CornerRadius(3f * s), style = line)
+                drawCircle(color, 1.5f * s, p(8f, 9f))
+                drawLine(color, p(4f, 17f), p(9f, 12f), sw, StrokeCap.Round)
+                drawLine(color, p(9f, 12f), p(13f, 16f), sw, StrokeCap.Round)
+                if (kind == Ico.STORY_IMAGE) {
+                    drawLine(color, p(15f, 10f), p(19f, 10f), sw, StrokeCap.Round)
+                    drawLine(color, p(17f, 8f), p(17f, 12f), sw, StrokeCap.Round)
+                } else {
+                    drawLine(color, p(13f, 16f), p(17f, 11f), sw, StrokeCap.Round)
+                    drawLine(color, p(17f, 11f), p(20f, 14f), sw, StrokeCap.Round)
+                }
+            }
             Ico.HEART, Ico.HEART_FILLED -> {
                 val heart = Path().apply {
                     moveTo(12 * s, 20 * s)
@@ -210,6 +228,12 @@ fun PlayerIcon(kind: Ico, color: Color, modifier: Modifier = Modifier.size(24.dp
                     moveTo(11f * s, 6f * s); lineTo(5f * s, 12f * s); lineTo(11f * s, 18f * s)
                 }
                 drawPath(head, color, style = line)
+            }
+            Ico.DOWNLOAD -> {
+                drawLine(color, p(12f, 4f), p(12f, 15f), sw, StrokeCap.Round)
+                drawLine(color, p(8f, 11f), p(12f, 15f), sw, StrokeCap.Round)
+                drawLine(color, p(12f, 15f), p(16f, 11f), sw, StrokeCap.Round)
+                drawLine(color, p(5f, 19f), p(19f, 19f), sw, StrokeCap.Round)
             }
             Ico.DOWN -> {
                 val chevron = Path().apply {

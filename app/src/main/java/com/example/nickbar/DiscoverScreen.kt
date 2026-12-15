@@ -461,12 +461,7 @@ internal fun DiscoverScreen(
                     }
                 }
             }
-            val count = listState.layoutInfo.totalItemsCount
-            if (soundCloud && !showDownloads && shown.isNotEmpty() && count > 1 &&
-                (listState.canScrollForward || listState.canScrollBackward)
-            ) {
-                TrackScrollbar(listState, count)
-            }
+            TrackScrollbar(listState, listState.layoutInfo.totalItemsCount)
         }
     }
 }

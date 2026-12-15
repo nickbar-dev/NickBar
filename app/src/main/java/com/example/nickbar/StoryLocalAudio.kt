@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -169,6 +170,10 @@ internal fun StoryAudioEditor(
 ) {
     var selection by remember(initial) { mutableStateOf(initial) }
     val context = LocalContext.current
+    var waveform by remember(initial.uri) { mutableStateOf<FloatArray?>(null) }
+    LaunchedEffect(initial.uri, initial.totalMs) {
+        waveform = readStoryWaveform(context, initial)
+    }
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
     DisposableEffect(context) {
         val preview = ExoPlayer.Builder(context).build().apply {
@@ -191,7 +196,7 @@ internal fun StoryAudioEditor(
                 val duration = selection.durationMs
                 val interval = ui(R.string.nb_story_audio_interval, storyAudioClock(start), storyAudioClock(start + duration))
                 Text(interval, style = MaterialTheme.typography.titleSmall)
-                StoryAudioTimeline(selection, interval) {
+                StoryAudioTimeline(selection, interval, waveform) {
                     player?.pause()
                     selection = selection.copy(startMs = it)
                 }
@@ -234,6 +239,7 @@ private fun storyAudioClock(ms: Long) =
 private fun StoryAudioTimeline(
     selection: StoryLocalAudio,
     interval: String,
+    waveform: FloatArray?,
     onSeek: (Long) -> Unit,
 ) {
     val start by rememberUpdatedState(selection.startMs)
@@ -284,12 +290,20 @@ private fun StoryAudioTimeline(
         drawRoundRect(trackColor, cornerRadius = CornerRadius(10.dp.toPx()))
         drawRoundRect(accent.copy(alpha = 0.24f), topLeft = Offset(left, 0f),
             size = Size(right - left, size.height), cornerRadius = CornerRadius(5.dp.toPx()))
-        val divisions = (size.width / 5.dp.toPx()).toInt().coerceAtLeast(1)
-        for (index in 1 until divisions) {
-            val x = size.width * index / divisions
-            val tick = (if (index % 5 == 0) 12.dp else 6.dp).toPx()
-            drawLine(if (x in left..right) accent else tickColor,
-                Offset(x, center.y - tick), Offset(x, center.y + tick), 2.dp.toPx(), StrokeCap.Round)
+        if (waveform == null) {
+            drawLine(tickColor, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx())
+        } else {
+            val divisions = (size.width / 3.dp.toPx()).toInt().coerceIn(1, waveform.size)
+            for (index in 0 until divisions) {
+                val x = size.width * (index + 0.5f) / divisions
+                val start = index * waveform.size / divisions
+                val end = (index + 1) * waveform.size / divisions
+                var peak = 0f
+                for (sample in start until end) peak = maxOf(peak, waveform[sample])
+                val bar = 1.dp.toPx() + peak * (center.y - 5.dp.toPx()).coerceAtLeast(0f)
+                drawLine(if (x in left..right) accent else tickColor,
+                    Offset(x, center.y - bar), Offset(x, center.y + bar), 2.dp.toPx(), StrokeCap.Round)
+            }
         }
         val handleInset = 2.dp.toPx().coerceAtMost(size.width / 2)
         for (edge in listOf(left, right)) {

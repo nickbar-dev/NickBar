@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -261,6 +262,15 @@ fun TrackListView(
     }
 }
 
+@Composable
+private fun ScrollableLibraryList(modifier: Modifier, content: LazyListScope.() -> Unit) {
+    val state = rememberLazyListState()
+    Row(modifier) {
+        LazyColumn(Modifier.weight(1f).fillMaxSize(), state = state, content = content)
+        TrackScrollbar(state, state.layoutInfo.totalItemsCount)
+    }
+}
+
 // ---------------------------------------------------------------- artistas, álbuns, gêneros
 
 @UnstableApi
@@ -270,7 +280,7 @@ fun GroupList(groups: List<Group>, onOpen: (Group) -> Unit) {
         Hint(ui(R.string.nb_nada_encontrado))
         return
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    ScrollableLibraryList(Modifier.fillMaxSize()) {
         items(groups, key = { it.key }) { g ->
             Row(
                 Modifier.animateItem()
@@ -404,7 +414,7 @@ fun PlaylistsScreen(vm: PlayerViewModel, onOpenMostPlayed: () -> Unit, onOpen: (
         if (vm.playlists.isEmpty()) {
             Hint(ui(R.string.nb_nenhuma_playlist_ainda_crie_uma_acima_ou_use_o_menu_de_uma_musica_adic))
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        ScrollableLibraryList(Modifier.weight(1f).fillMaxWidth()) {
             item(key = "most-played") {
                 Row(
                     Modifier.fillMaxWidth().clickable(onClick = onOpenMostPlayed)

@@ -1,9 +1,12 @@
 package com.example.nickbar
 
 import android.os.SystemClock
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -128,69 +133,96 @@ internal fun StoryCatalogScreen(
             }
     }
 
-    Column(Modifier.fillMaxSize().background(Bg).safeDrawingPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            val close = ui(R.string.nb_fechar)
-            IconBtn(Ico.BACK, onClose, modifier = Modifier.semantics { contentDescription = close })
-            Text(ui(R.string.nb_story_catalog), Modifier.weight(1f).padding(start = 4.dp),
-                color = TextMain, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            if (access?.canPublish == true) {
-                val publish = ui(R.string.nb_story_publish)
-                IconBtn(Ico.PLUS, onPublish, modifier = Modifier.semantics { contentDescription = publish })
-            }
-        }
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it.take(96) },
-            label = { Text(ui(R.string.nb_story_search_author)) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-            singleLine = true,
-        )
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (access?.admin == true) item {
-                OutlinedButton(onClick = onModerate, modifier = Modifier.fillMaxWidth()) {
-                    Text(ui(R.string.nb_story_moderation))
-                }
-            }
-            if (catalog.mode != "off" && !RankingAccount.signedIn && RankingAccount.configured) item {
-                OutlinedButton(onClick = { RankingAccount.beginSignIn(context) },
-                    enabled = !RankingAccount.signingIn, modifier = Modifier.fillMaxWidth()) {
-                    Text(ui(R.string.nb_story_discord_signin))
-                }
-                RankingAccount.signInError?.let { Text(ui(it), color = TextDim, fontSize = 12.sp) }
-            }
-            if (catalog.failed) item {
-                Text(ui(R.string.nb_story_load_error), color = TextMain)
-                TextButton(onClick = onRetry) { Text(ui(R.string.nb_story_likes_retry)) }
-            }
-            if (catalog.loading) item { Text(ui(R.string.nb_story_catalog_loading), color = TextDim) }
-
-            val official = matching.filter { it.official }
-            val community = matching.filterNot { it.official }
-            if (!catalog.loading) {
-                item { StorySectionTitle(R.string.nb_story_dev_section) }
-                val devStory = official.firstOrNull { it.id !in seen } ?: official.firstOrNull()
-                if (devStory == null) item {
-                    Text(ui(R.string.nb_story_catalog_empty), color = TextDim)
-                } else item(key = "developer") {
-                    CatalogStoryRow(devStory, official.all { it.id in seen }, onOpen)
-                }
-                if (catalog.mode != "off" || community.isNotEmpty()) {
-                    item { StorySectionTitle(R.string.nb_story_community_section) }
-                    if (community.isEmpty()) item {
-                        Text(ui(R.string.nb_story_catalog_empty), color = TextDim)
+    StoryScreenBackground {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+            CenteredNickBarHeader(
+                title = ui(R.string.nb_story_catalog),
+                start = {
+                    val close = ui(R.string.nb_fechar)
+                    IconBtn(Ico.BACK, onClose, modifier = Modifier.semantics { contentDescription = close })
+                },
+                end = {
+                    if (access?.canPublish == true) {
+                        val publish = ui(R.string.nb_story_publish)
+                        IconBtn(Ico.PLUS, onPublish, modifier = Modifier.semantics { contentDescription = publish })
                     }
-                    items(community, key = { it.id }) { story -> CatalogStoryRow(story, story.id in seen, onOpen) }
+                },
+            )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it.take(96) },
+                label = { Text(ui(R.string.nb_story_search_author)) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
+                singleLine = true,
+            )
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (access?.admin == true) item {
+                    OutlinedButton(onClick = onModerate, modifier = Modifier.fillMaxWidth()) {
+                        Text(ui(R.string.nb_story_moderation))
+                    }
                 }
-                if (catalog.mode == "invited" && RankingAccount.signedIn && access?.canPublish == false) item {
-                    Text(ui(R.string.nb_story_invited_only), color = TextDim, fontSize = 13.sp)
+                if (catalog.mode != "off" && !RankingAccount.signedIn && RankingAccount.configured) item {
+                    OutlinedButton(onClick = { RankingAccount.beginSignIn(context) },
+                        enabled = !RankingAccount.signingIn, modifier = Modifier.fillMaxWidth()) {
+                        Text(ui(R.string.nb_story_discord_signin))
+                    }
+                    RankingAccount.signInError?.let { Text(ui(it), color = TextDim, fontSize = 12.sp) }
+                }
+                if (catalog.failed) item {
+                    Text(ui(R.string.nb_story_load_error), color = TextMain)
+                    TextButton(onClick = onRetry) { Text(ui(R.string.nb_story_likes_retry)) }
+                }
+                if (catalog.loading) item { Text(ui(R.string.nb_story_catalog_loading), color = TextDim) }
+
+                val official = matching.filter { it.official }
+                val community = matching.filterNot { it.official }
+                if (!catalog.loading) {
+                    item { StorySectionTitle(R.string.nb_story_dev_section) }
+                    val devStory = official.firstOrNull { it.id !in seen } ?: official.firstOrNull()
+                    if (devStory == null) item {
+                        Text(ui(R.string.nb_story_catalog_empty), color = TextDim)
+                    } else item(key = "developer") {
+                        CatalogStoryRow(devStory, official.all { it.id in seen }, onOpen)
+                    }
+                    if (catalog.mode != "off" || community.isNotEmpty()) {
+                        item { StorySectionTitle(R.string.nb_story_community_section) }
+                        if (community.isEmpty()) item {
+                            Text(ui(R.string.nb_story_catalog_empty), color = TextDim)
+                        }
+                        val authors = community.groupBy { it.catalogGroup }.values.toList()
+                        items(authors, key = { it.first().catalogGroup }) { authorStories ->
+                            val ordered = authorStories.sortedBy { it.publishedAtMs }
+                            val story = ordered.firstOrNull { it.id !in seen } ?: ordered.first()
+                            CatalogStoryRow(story, ordered.all { it.id in seen }, onOpen)
+                        }
+                    }
+                    if (catalog.mode == "invited" && RankingAccount.signedIn && access?.canPublish == false) item {
+                        Text(ui(R.string.nb_story_invited_only), color = TextDim, fontSize = 13.sp)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun StoryScreenBackground(content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Bg)) {
+        val wallpaper = NickThemeStore.wallpaper.value
+        if (NickThemeStore.selected.value == NickTheme.WALLPAPER && wallpaper != null) {
+            Image(
+                bitmap = remember(wallpaper) { wallpaper.image.asImageBitmap() },
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+                alpha = NickThemeStore.wallpaperOpacity.floatValue,
+            )
+        }
+        Box(Modifier.matchParentSize().themeBackdrop())
+        content()
     }
 }
 

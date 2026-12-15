@@ -114,7 +114,10 @@ internal data class OfficialStorySummary(
     val authorName: String,
     val official: Boolean,
     val cardCount: Int,
-)
+    val authorGroup: String,
+) {
+    val catalogGroup: String get() = if (official) "official" else authorGroup
+}
 
 internal data class OfficialStory(val summary: OfficialStorySummary, val cards: List<StoryCard>) {
     val id get() = summary.id
@@ -176,7 +179,7 @@ internal fun parseStorySummary(story: JSONObject, serverTime: Long, received: Lo
     return OfficialStorySummary(id, publishedAt, (serverTime - publishedAt).coerceAtLeast(0),
         received, received + remaining, audio, story.optBoolean("hasAvatar"),
         story.optString("authorName", "Nick").take(96), story.optBoolean("official", true),
-        story.optInt("cardCount", 1).coerceIn(1, 4))
+        story.optInt("cardCount", 1).coerceIn(1, 4), story.optString("authorGroup", id))
 }
 
 internal suspend fun loadOfficialStory(summary: OfficialStorySummary): OfficialStory? = withContext(Dispatchers.IO) {
@@ -260,8 +263,10 @@ internal fun OfficialStoryAvatar(summary: OfficialStorySummary?, modifier: Modif
     Box(modifier.clip(CircleShape).background(PanelHi), contentAlignment = Alignment.Center) {
         val loaded = avatar
         if (loaded == null) {
+            Image(painterResource(R.drawable.ic_launcher_background), null,
+                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Image(painterResource(R.drawable.ic_launcher_foreground), null,
-                Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
+                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
             Image(loaded, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }

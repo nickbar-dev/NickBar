@@ -26,6 +26,8 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun TrackScrollbar(state: LazyListState, count: Int) {
+    if (count < 2 || (!state.canScrollForward && !state.canScrollBackward)) return
+    val label = ui(R.string.nb_scrollbar)
     val scope = rememberCoroutineScope()
     val railColor = PanelHi
     val thumbColor = Accent.copy(alpha = 0.8f)
@@ -33,7 +35,7 @@ internal fun TrackScrollbar(state: LazyListState, count: Int) {
     Canvas(
         Modifier.width(24.dp).fillMaxHeight().padding(vertical = 4.dp)
             .semantics {
-                contentDescription = "Barra de rolagem das músicas"
+                contentDescription = label
                 progressBarRangeInfo = ProgressBarRangeInfo(scrollGeometry(state, count).fraction, 0f..1f)
                 setProgress { fraction ->
                     scope.launch { state.scrollToItem((fraction.coerceIn(0f, 1f) * (count - 1)).roundToInt()) }

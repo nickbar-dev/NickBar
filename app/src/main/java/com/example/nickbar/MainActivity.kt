@@ -386,188 +386,200 @@ fun App(
 
     BackHandler(enabled = catalogOpen) { catalogOpen = false }
 
-    if (signedIn && editingStory && editorAccount.isNotBlank()) {
-        OfficialStoryEditor(
-            activeStories = if (editorAdmin) stories.count { it.official } else storyAccess?.ownStories?.size ?: 0,
-            admin = editorAdmin,
-            accountKey = editorAccount,
-            onDismiss = { editingStory = false },
-            onPublished = {
-                editingStory = false
-                storyRevision++
-                storyNoticeText = R.string.nb_story_published
-                storyNotice = true
-            },
-        )
-        return
+    val storyPage = when {
+        signedIn && editingStory && editorAccount.isNotBlank() -> 2
+        catalogOpen -> 1
+        else -> 0
     }
-
-    if (catalogOpen) {
-        StoryCatalogScreen(
-            catalog, storyAccess, seenStories,
-            onClose = { catalogOpen = false },
-            onPublish = {
-                storyAccess?.takeIf { it.canPublish }?.let {
-                    editorAccount = it.accountKey
-                    editorAdmin = it.admin
-                    editingStory = true
-                }
-            },
-            onModerate = { showModeration = true },
-            onRetry = { storyRevision++ },
-            onOpen = { story ->
-                storyStartAtEnd = false
-                openStoryId = story.id
-            },
-        )
-    } else AnimatedContent(
-        targetState = showSettings,
+    AnimatedContent(
+        targetState = storyPage,
         modifier = Modifier.fillMaxSize().background(Bg).clipToBounds(),
-        transitionSpec = { pageMotion(targetState) },
-        label = "Settings navigation",
-    ) { settingsVisible ->
-        if (settingsVisible) {
-            SettingsScreen(
-                vm,
-                active = showSettings,
-                importingWallpaper = importingWallpaper,
-                onPickWallpaper = { wallpaperPicker.launch("image/*") },
-                onPickFolder = { folderPicker.launch(null) },
-                onPickLyricsFolder = { lyricsFolderPicker.launch(null) },
-                onRequestAudio = { launcher.launch(permission) },
-                audioGranted = granted,
-                backupBusy = backupBusy,
-                onExportBackup = { exportBackup.launch("nickbar-backup.json") },
-                onImportBackup = { importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
-                onCheckUpdate = onCheckUpdate,
-                onClose = { showSettings = false },
+        transitionSpec = { pageMotion(targetState > initialState) },
+        label = "Stories navigation",
+    ) { page ->
+        if (page == 2) {
+            OfficialStoryEditor(
+                activeStories = if (editorAdmin) stories.count { it.official } else storyAccess?.ownStories?.size ?: 0,
+                admin = editorAdmin,
+                accountKey = editorAccount,
+                active = storyPage == 2,
+                onDismiss = { editingStory = false },
+                onPublished = {
+                    editingStory = false
+                    storyRevision++
+                    storyNoticeText = R.string.nb_story_published
+                    storyNotice = true
+                },
             )
-        } else libraryState.SaveableStateProvider("library") {
-            Box(Modifier.fillMaxSize()) {
-                val wallpaper = NickThemeStore.wallpaper.value
-                val showWallpaper = detail == null && !showPlayer && !showQueue &&
-                    NickThemeStore.selected.value == NickTheme.WALLPAPER
-                AnimatedVisibility(
-                    visible = showWallpaper && wallpaper != null,
-                    modifier = Modifier.matchParentSize(),
-                    enter = fadeIn(tween(260)),
-                    exit = fadeOut(tween(200)),
-                ) {
-                    wallpaper ?: return@AnimatedVisibility
-                    Image(
-                        bitmap = remember(wallpaper) { wallpaper.image.asImageBitmap() },
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        alpha = NickThemeStore.wallpaperOpacity.floatValue,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                Box(Modifier.matchParentSize().themeBackdrop(visible = !showSettings && !showPlayer && !showQueue))
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    bottomBar = {
-                        if (!searchKeyboard) {
-                            Column {
-                                if (tab != NavTab.STUDIO) MiniPlayer(vm) { showPlayer = true }
-                                MainNavigation(tab, ::selectTab)
-                            }
+        } else if (page == 1) {
+            tabState.SaveableStateProvider("stories") {
+                StoryCatalogScreen(
+                    catalog, storyAccess, seenStories,
+                    onClose = { catalogOpen = false },
+                    onPublish = {
+                        storyAccess?.takeIf { it.canPublish }?.let {
+                            editorAccount = it.accountKey
+                            editorAdmin = it.admin
+                            editingStory = true
                         }
                     },
-                ) { padding ->
-                    AnimatedContent(
-                        targetState = tab,
-                        modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-                            .imePadding().clipToBounds(),
-                        transitionSpec = { pageMotion(targetState.ordinal > initialState.ordinal) },
-                        label = "Troca de abas",
-                    ) { visibleTab ->
-                        when (visibleTab) {
-                            NavTab.DISCOVER -> tabState.SaveableStateProvider(visibleTab.name) {
-                                DiscoverScreen(
-                                    active = tab == NavTab.DISCOVER,
-                                    vm = vm,
-                                    session = discoverSession,
-                                    onLibraryChanged = { vm.load(granted, refresh = true) },
-                                    onOpenPlayer = { showPlayer = true },
-                                )
+                    onModerate = { showModeration = true },
+                    onRetry = { storyRevision++ },
+                    onOpen = { story ->
+                        storyStartAtEnd = false
+                        openStoryId = story.id
+                    },
+                )
+            }
+        } else AnimatedContent(
+            targetState = showSettings,
+            modifier = Modifier.fillMaxSize().background(Bg).clipToBounds(),
+            transitionSpec = { pageMotion(targetState) },
+            label = "Settings navigation",
+        ) { settingsVisible ->
+            if (settingsVisible) {
+                SettingsScreen(
+                    vm,
+                    active = showSettings,
+                    importingWallpaper = importingWallpaper,
+                    onPickWallpaper = { wallpaperPicker.launch("image/*") },
+                    onPickFolder = { folderPicker.launch(null) },
+                    onPickLyricsFolder = { lyricsFolderPicker.launch(null) },
+                    onRequestAudio = { launcher.launch(permission) },
+                    audioGranted = granted,
+                    backupBusy = backupBusy,
+                    onExportBackup = { exportBackup.launch("nickbar-backup.json") },
+                    onImportBackup = { importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    onCheckUpdate = onCheckUpdate,
+                    onClose = { showSettings = false },
+                )
+            } else libraryState.SaveableStateProvider("library") {
+                Box(Modifier.fillMaxSize()) {
+                    val wallpaper = NickThemeStore.wallpaper.value
+                    val showWallpaper = detail == null && !showPlayer && !showQueue &&
+                        NickThemeStore.selected.value == NickTheme.WALLPAPER
+                    AnimatedVisibility(
+                        visible = showWallpaper && wallpaper != null,
+                        modifier = Modifier.matchParentSize(),
+                        enter = fadeIn(tween(260)),
+                        exit = fadeOut(tween(200)),
+                    ) {
+                        wallpaper ?: return@AnimatedVisibility
+                        Image(
+                            bitmap = remember(wallpaper) { wallpaper.image.asImageBitmap() },
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alpha = NickThemeStore.wallpaperOpacity.floatValue,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Box(Modifier.matchParentSize().themeBackdrop(visible = !showSettings && !showPlayer && !showQueue))
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        bottomBar = {
+                            if (!searchKeyboard) {
+                                Column {
+                                    if (tab != NavTab.STUDIO) MiniPlayer(vm) { showPlayer = true }
+                                    MainNavigation(tab, ::selectTab)
+                                }
                             }
-                            NavTab.STUDIO -> StudioScreen(
-                                active = tab == NavTab.STUDIO,
-                                onClose = { selectTab(studioReturn) },
-                                onExported = { vm.load(granted, refresh = true) },
-                            )
-                            else -> tabState.SaveableStateProvider(visibleTab.name) {
-                                Column(Modifier.fillMaxSize()) {
-                                    val showSearch = visibleTab == tab && searching
-                                    TopBar(
-                                        searching = showSearch,
-                                        onSettings = { showSettings = true },
-                                        storySeen = stories.all { it.id in seenStories },
-                                        storyAvatar = storyAvatar,
-                                        onStory = if (visibleTab == NavTab.SONGS && BuildConfig.STORIES_URL.isNotBlank()) {
-                                            { origin ->
-                                                storyOrigin = origin
-                                                catalogOpen = true
-                                            }
-                                        } else null,
-                                        onDuplicates = if (visibleTab == NavTab.SONGS) {
-                                            { duplicateCheck = DuplicateCheck.CONFIRM }
-                                        } else null,
-                                        onSearch = {
-                                            searching = !searching
-                                            if (!searching) vm.query = ""
-                                        },
+                        },
+                    ) { padding ->
+                        AnimatedContent(
+                            targetState = tab,
+                            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+                                .imePadding().clipToBounds(),
+                            transitionSpec = { pageMotion(targetState.ordinal > initialState.ordinal) },
+                            label = "Troca de abas",
+                        ) { visibleTab ->
+                            when (visibleTab) {
+                                NavTab.DISCOVER -> tabState.SaveableStateProvider(visibleTab.name) {
+                                    DiscoverScreen(
+                                        active = tab == NavTab.DISCOVER,
+                                        vm = vm,
+                                        session = discoverSession,
+                                        onLibraryChanged = { vm.load(granted, refresh = true) },
+                                        onOpenPlayer = { showPlayer = true },
                                     )
-                                    AnimatedVisibility(showSearch, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
-                                        SearchField(vm)
-                                    }
-                                    AnimatedContent(
-                                        targetState = detail.takeIf { visibleTab == tab },
-                                        modifier = Modifier.fillMaxSize().clipToBounds(),
-                                        transitionSpec = { pageMotion(targetState != null) },
-                                        label = "Library details",
-                                    ) { d ->
-                                        when {
-                                            vm.libraryLoading -> Hint(ui(R.string.nb_buscando_musicas))
-                                            vm.libraryError != null -> Hint(vm.libraryError.orEmpty())
-                                            !granted && vm.musicFolders.isEmpty() && vm.tracks.isEmpty() ->
-                                                Hint(ui(R.string.nb_permita_o_acesso_ao_audio_ou_escolha_uma_pasta_nas_configuracoes))
-                                            vm.tracks.isEmpty() -> Hint(
-                                                if (vm.musicFolders.isEmpty()) ui(R.string.nb_nenhuma_musica_encontrada_no_aparelho)
-                                                else ui(R.string.nb_nenhuma_musica_encontrada_nas_pastas_selecionadas),
-                                            )
-                                            d != null -> DetailScreen(vm, d, onBack = { detail = null }, onAdd = { addTarget = it })
-                                            else -> when (visibleTab) {
-                                                NavTab.SONGS -> Column(Modifier.fillMaxSize()) {
-                                                    LibrarySortButton(vm)
-                                                    if (vm.visible.isEmpty()) {
-                                                        Hint("Nada encontrado pra \"${vm.query}\".")
-                                                    } else {
-                                                        TrackListView(
-                                                            vm, vm.visible, Modifier.weight(1f),
-                                                            onAddToPlaylist = { addTarget = it },
-                                                            showScrollbar = true,
-                                                        )
-                                                    }
+                                }
+                                NavTab.STUDIO -> StudioScreen(
+                                    active = tab == NavTab.STUDIO,
+                                    onClose = { selectTab(studioReturn) },
+                                    onExported = { vm.load(granted, refresh = true) },
+                                )
+                                else -> tabState.SaveableStateProvider(visibleTab.name) {
+                                    Column(Modifier.fillMaxSize()) {
+                                        val showSearch = visibleTab == tab && searching
+                                        TopBar(
+                                            searching = showSearch,
+                                            onSettings = { showSettings = true },
+                                            storySeen = stories.all { it.id in seenStories },
+                                            storyAvatar = storyAvatar,
+                                            onStory = if (visibleTab == NavTab.SONGS && BuildConfig.STORIES_URL.isNotBlank()) {
+                                                { origin ->
+                                                    storyOrigin = origin
+                                                    catalogOpen = true
                                                 }
-                                                NavTab.ARTISTS -> GroupList(filterGroups(vm.artists, vm.query)) {
-                                                    detail = Detail(it.title, it.subtitle, it.tracks)
-                                                }
-                                                NavTab.ALBUMS -> GroupList(filterGroups(vm.albums, vm.query)) {
-                                                    detail = Detail(it.title, it.subtitle, it.tracks)
-                                                }
-                                                NavTab.GENRES -> GroupList(filterGroups(vm.genres, vm.query)) {
-                                                    detail = Detail(it.title, it.subtitle, it.tracks)
-                                                }
-                                                NavTab.PLAYLISTS -> PlaylistsScreen(
-                                                    vm = vm,
-                                                    onOpenMostPlayed = {
-                                                        detail = Detail(ui(R.string.nb_most_played), "", emptyList(),
-                                                            mostPlayed = true)
-                                                    },
-                                                    onOpen = { p -> detail = Detail(p.name, "", emptyList(), p.id) },
+                                            } else null,
+                                            onDuplicates = if (visibleTab == NavTab.SONGS) {
+                                                { duplicateCheck = DuplicateCheck.CONFIRM }
+                                            } else null,
+                                            onSearch = {
+                                                searching = !searching
+                                                if (!searching) vm.query = ""
+                                            },
+                                        )
+                                        AnimatedVisibility(showSearch, enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
+                                            SearchField(vm)
+                                        }
+                                        AnimatedContent(
+                                            targetState = detail.takeIf { visibleTab == tab },
+                                            modifier = Modifier.fillMaxSize().clipToBounds(),
+                                            transitionSpec = { pageMotion(targetState != null) },
+                                            label = "Library details",
+                                        ) { d ->
+                                            when {
+                                                vm.libraryLoading -> Hint(ui(R.string.nb_buscando_musicas))
+                                                vm.libraryError != null -> Hint(vm.libraryError.orEmpty())
+                                                !granted && vm.musicFolders.isEmpty() && vm.tracks.isEmpty() ->
+                                                    Hint(ui(R.string.nb_permita_o_acesso_ao_audio_ou_escolha_uma_pasta_nas_configuracoes))
+                                                vm.tracks.isEmpty() -> Hint(
+                                                    if (vm.musicFolders.isEmpty()) ui(R.string.nb_nenhuma_musica_encontrada_no_aparelho)
+                                                    else ui(R.string.nb_nenhuma_musica_encontrada_nas_pastas_selecionadas),
                                                 )
-                                                NavTab.DISCOVER, NavTab.STUDIO -> Unit
+                                                d != null -> DetailScreen(vm, d, onBack = { detail = null }, onAdd = { addTarget = it })
+                                                else -> when (visibleTab) {
+                                                    NavTab.SONGS -> Column(Modifier.fillMaxSize()) {
+                                                        LibrarySortButton(vm)
+                                                        if (vm.visible.isEmpty()) {
+                                                            Hint("Nada encontrado pra \"${vm.query}\".")
+                                                        } else {
+                                                            TrackListView(
+                                                                vm, vm.visible, Modifier.weight(1f),
+                                                                onAddToPlaylist = { addTarget = it },
+                                                                showScrollbar = true,
+                                                            )
+                                                        }
+                                                    }
+                                                    NavTab.ARTISTS -> GroupList(filterGroups(vm.artists, vm.query)) {
+                                                        detail = Detail(it.title, it.subtitle, it.tracks)
+                                                    }
+                                                    NavTab.ALBUMS -> GroupList(filterGroups(vm.albums, vm.query)) {
+                                                        detail = Detail(it.title, it.subtitle, it.tracks)
+                                                    }
+                                                    NavTab.GENRES -> GroupList(filterGroups(vm.genres, vm.query)) {
+                                                        detail = Detail(it.title, it.subtitle, it.tracks)
+                                                    }
+                                                    NavTab.PLAYLISTS -> PlaylistsScreen(
+                                                        vm = vm,
+                                                        onOpenMostPlayed = {
+                                                            detail = Detail(ui(R.string.nb_most_played), "", emptyList(),
+                                                                mostPlayed = true)
+                                                        },
+                                                        onOpen = { p -> detail = Detail(p.name, "", emptyList(), p.id) },
+                                                    )
+                                                    NavTab.DISCOVER, NavTab.STUDIO -> Unit
+                                                }
                                             }
                                         }
                                     }
@@ -575,21 +587,22 @@ fun App(
                             }
                         }
                     }
-                }
 
-                AnimatedVisibility(showPlayer, enter = overlayEnter, exit = overlayExit) {
-                    NowPlayingScreen(
-                        vm,
-                        onClose = { showPlayer = false },
-                        onQueue = { showQueue = true },
-                        onAddToPlaylist = { addTarget = it },
-                    )
-                }
-                if (showQueue) {
-                    QueueScreen(vm) { showQueue = false }
+                    AnimatedVisibility(showPlayer, enter = overlayEnter, exit = overlayExit) {
+                        NowPlayingScreen(
+                            vm,
+                            onClose = { showPlayer = false },
+                            onQueue = { showQueue = true },
+                            onAddToPlaylist = { addTarget = it },
+                        )
+                    }
+                    if (showQueue) {
+                        QueueScreen(vm) { showQueue = false }
+                    }
                 }
             }
         }
+
     }
 
     AnimatedVisibility(
@@ -605,8 +618,8 @@ fun App(
     }
 
     loadedStory?.takeIf { currentStory != null && catalogOpen }?.let { story ->
-        // Official stories play in sequence. Each community row opens just that author's story.
-        val playlist = if (story.summary.official) stories.filter { it.official } else listOf(story.summary)
+        val group = stories.firstOrNull { it.id == story.id }?.catalogGroup ?: story.summary.catalogGroup
+        val playlist = stories.filter { it.catalogGroup == group }
         val position = playlist.indexOfFirst { it.id == story.id }
         val next = if (position >= 0) playlist.getOrNull(position + 1) else null
         val previous = playlist.getOrNull(position - 1)

@@ -84,13 +84,13 @@
     <string name="nb_story_likes_more">Voir plus</string>
     <string name="nb_story_catalog">Stories</string>
     <string name="nb_story_search_author">Rechercher par nom</string>
-    <string name="nb_story_dev_section">Dev de NickBar</string>
+    <string name="nb_story_dev_section">Devs</string>
     <string name="nb_story_community_section">Communauté</string>
     <string name="nb_story_catalog_empty">Aucune story trouvée.</string>
     <string name="nb_story_catalog_loading">Chargement…</string>
     <string name="nb_story_discord_signin">Se connecter avec Discord</string>
     <string name="nb_story_invited_only">Pendant le pilote, seuls les comptes invités peuvent publier.</string>
-    <string name="nb_story_community_limit">Les publications sont limitées dans la communauté. Tu peux avoir une story active à la fois.</string>
+    <string name="nb_story_community_limit">Tu peux avoir jusqu’à trois stories actives dans la communauté. Le catalogue a aussi une limite globale.</string>
     <string name="nb_story_community_public">Ta story et ton nom Discord sont publics pendant 24 heures.</string>
     <string name="nb_story_moderation">Modération des stories</string>
     <string name="nb_story_report">Signaler la story</string>
@@ -108,4 +108,5 @@
     <string name="nb_story_reason_spam">Spam ou arnaque</string>
     <string name="nb_story_reason_privacy">Divulgation de données personnelles</string>
     <string name="nb_story_reason_other">Autre motif</string>
+    <string name="nb_scrollbar">Barre de défilement</string>
 </resources>

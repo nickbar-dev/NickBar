@@ -15,6 +15,8 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.graphics.drawable.GradientDrawable
+import android.view.View
 import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -109,6 +112,15 @@ internal fun StudioScreen(active: Boolean, onClose: () -> Unit, onExported: () -
         put("accent", Accent.cssColor())
         put("on-accent", OnAccentColor.cssColor())
     }.toString()
+    val scrollSize = with(LocalDensity.current) { 4.dp.roundToPx().coerceAtLeast(2) }
+    val scrollColor = Accent.toArgb()
+    val scrollTrackColor = PanelHi.toArgb()
+    val scrollThumb = remember(scrollSize, scrollColor) {
+        GradientDrawable().apply { setColor(scrollColor); cornerRadius = scrollSize / 2f }
+    }
+    val scrollTrack = remember(scrollSize, scrollTrackColor) {
+        GradientDrawable().apply { setColor(scrollTrackColor); cornerRadius = scrollSize / 2f }
+    }
     LaunchedEffect(page, palette) { page.setPalette(palette) }
     LaunchedEffect(page, active) { if (!active) page.deactivate() }
     LaunchedEffect(page, selectedUri, selectionNumber) {
@@ -166,6 +178,11 @@ internal fun StudioScreen(active: Boolean, onClose: () -> Unit, onExported: () -
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 onReset = null,
                 onRelease = page::release,
+                update = { web ->
+                    web.scrollBarSize = scrollSize
+                    web.setVerticalScrollbarThumbDrawable(scrollThumb)
+                    web.setVerticalScrollbarTrackDrawable(scrollTrack)
+                },
             )
         }
         Text(
@@ -211,6 +228,9 @@ private class StudioPage(
     fun createView(context: Context) = WebView(context).also { web ->
         view = web
         web.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        web.isVerticalScrollBarEnabled = true
+        web.isScrollbarFadingEnabled = false
+        web.scrollBarStyle = View.SCROLLBARS_INSIDE_INSET
         web.settings.apply {
             javaScriptEnabled = true
             allowFileAccess = false

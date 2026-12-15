@@ -84,13 +84,13 @@
     <string name="nb_story_likes_more">Ver más</string>
     <string name="nb_story_catalog">Historias</string>
     <string name="nb_story_search_author">Buscar por nombre</string>
-    <string name="nb_story_dev_section">Dev de NickBar</string>
+    <string name="nb_story_dev_section">Devs</string>
     <string name="nb_story_community_section">Comunidad</string>
     <string name="nb_story_catalog_empty">No se encontraron historias.</string>
     <string name="nb_story_catalog_loading">Cargando…</string>
     <string name="nb_story_discord_signin">Iniciar sesión con Discord</string>
     <string name="nb_story_invited_only">Durante la prueba, solo las cuentas invitadas pueden publicar.</string>
-    <string name="nb_story_community_limit">La comunidad tiene un límite de publicaciones. Puedes tener una historia activa a la vez.</string>
+    <string name="nb_story_community_limit">Puedes tener hasta tres historias activas a la vez en la comunidad. El catálogo también tiene un límite total.</string>
     <string name="nb_story_community_public">Tu historia y tu nombre de Discord serán públicos durante 24 horas.</string>
     <string name="nb_story_moderation">Moderación de historias</string>
     <string name="nb_story_report">Denunciar historia</string>
@@ -108,4 +108,5 @@
     <string name="nb_story_reason_spam">Spam o estafa</string>
     <string name="nb_story_reason_privacy">Exposición de datos personales</string>
     <string name="nb_story_reason_other">Otro motivo</string>
+    <string name="nb_scrollbar">Barra de desplazamiento</string>
 </resources>

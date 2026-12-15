@@ -30,6 +30,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -45,11 +46,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -536,6 +539,7 @@ internal fun OfficialStoryEditor(
     activeStories: Int,
     admin: Boolean,
     accountKey: String,
+    active: Boolean,
     onDismiss: () -> Unit,
     onPublished: () -> Unit,
 ) {
@@ -544,17 +548,15 @@ internal fun OfficialStoryEditor(
         val name = if (admin) "official_story_draft.json" else "community_story_${accountKey}.json"
         AtomicFile(File(context.noBackupFilesDir, name))
     }
-    val limit = if (admin) 5 else 1
+    val limit = if (admin) 5 else 3
     val limitLabel = if (admin) R.string.nb_story_active_limit else R.string.nb_story_community_limit
     val scope = rememberCoroutineScope()
     val cameraDirectory = remember(context) { File(context.cacheDir, "story-camera") }
     var pendingCameraFile by rememberSaveable { mutableStateOf<String?>(null) }
     var capturedCameraFile by rememberSaveable { mutableStateOf<String?>(null) }
-    var cameraCard by rememberSaveable { mutableIntStateOf(0) }
     var choosingColor by rememberSaveable { mutableStateOf(false) }
     var choosingImage by rememberSaveable { mutableStateOf(false) }
     var cards by remember { mutableStateOf(listOf(StoryArtwork())) }
-    var active by remember { mutableIntStateOf(0) }
     var editSticker by remember { mutableStateOf(false) }
     var textDraft by remember { mutableStateOf<StoryTextLayer?>(null) }
     var textIndex by remember { mutableIntStateOf(0) }
@@ -564,14 +566,14 @@ internal fun OfficialStoryEditor(
     var ready by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableIntStateOf(0) }
-    val card = cards[active]
+    val card = cards.first()
     val selectedText = card.texts.getOrNull(textIndex)
     val editingImage = card.sticker != null && (editSticker || selectedText == null)
-    val snapX = remember(active, editingImage, textIndex) { StoryCenterSnap(0.024f, 0.059f) }
-    val snapAngle = remember(active, editingImage, textIndex) { StoryAngleSnap() }
-    val snapY = remember(active, editingImage, textIndex) { StoryCenterSnap(0.0135f, 0.033f) }
-    fun update(index: Int = active, change: (StoryArtwork) -> StoryArtwork) {
-        cards = cards.mapIndexed { i, old -> if (i == index) change(old) else old }
+    val snapX = remember(editingImage, textIndex) { StoryCenterSnap(0.024f, 0.059f) }
+    val snapAngle = remember(editingImage, textIndex) { StoryAngleSnap() }
+    val snapY = remember(editingImage, textIndex) { StoryCenterSnap(0.0135f, 0.033f) }
+    fun update(change: (StoryArtwork) -> StoryArtwork) {
+        cards = listOf(change(cards.first())) + cards.drop(1)
         status = 0
     }
 
@@ -582,7 +584,7 @@ internal fun OfficialStoryEditor(
                 val state = if (raw.trimStart().startsWith("{")) JSONObject(raw) else null
                 val data = state?.getJSONArray("cards") ?: JSONArray(raw)
                 val artwork = List(data.length().coerceIn(0, 4)) { StoryArtwork.fromJson(data.getJSONObject(it)) }
-                    .ifEmpty { listOf(StoryArtwork()) }
+                    .filter { it.ready }.ifEmpty { listOf(StoryArtwork()) }
                 val clip = state?.optJSONObject("audio")?.let { StoryLocalAudio.fromJson(it) }
                 artwork to clip
             }.getOrElse { listOf(StoryArtwork()) to null }
@@ -622,12 +624,11 @@ internal fun OfficialStoryEditor(
 
     fun loadImage(uri: Uri?, sticker: Boolean) {
         if (uri == null || busy) return
-        val index = active
         busy = true
         scope.launch {
             try {
                 val image = withContext(Dispatchers.IO) { importStoryImage(context.contentResolver, uri) }
-                update(index) {
+                update {
                     if (sticker) it.withCenteredImage(image) else it.copy(background = image)
                 }
                 editSticker = sticker
@@ -662,10 +663,8 @@ internal fun OfficialStoryEditor(
                 val uri = FileProvider.getUriForFile(context, cameraAuthority, file)
                 importStoryImage(context.contentResolver, uri)
             }
-            val index = cameraCard.coerceIn(cards.indices)
-            active = index
             editSticker = true
-            update(index) { it.withCenteredImage(image) }
+            update { it.withCenteredImage(image) }
             status = R.string.nb_story_image_added
         } catch (error: CancellationException) {
             throw error
@@ -686,7 +685,6 @@ internal fun OfficialStoryEditor(
             val photo = File.createTempFile("story_", ".jpg", cameraDirectory)
             file = photo
             val uri = FileProvider.getUriForFile(context, cameraAuthority, photo)
-            cameraCard = active
             pendingCameraFile = photo.name
             camera.launch(uri)
         } catch (_: Exception) {
@@ -696,6 +694,19 @@ internal fun OfficialStoryEditor(
         }
     }
 
+
+    fun writeDraft(artwork: List<StoryArtwork>, clip: StoryLocalAudio?) {
+        val items = JSONArray().apply { artwork.forEach { put(it.json()) } }
+        val data = JSONObject().put("cards", items).put("audio", clip?.json())
+        val output = draft.startWrite()
+        try {
+            output.write(data.toString().toByteArray(Charsets.UTF_8))
+            draft.finishWrite(output)
+        } catch (error: Exception) {
+            draft.failWrite(output)
+            throw error
+        }
+    }
 
     fun save(action: StorySave) {
         if (!ready || busy) return
@@ -708,10 +719,16 @@ internal fun OfficialStoryEditor(
             try {
                 when (action) {
                     StorySave.PUBLISH -> {
-                        val rendered = withContext(Dispatchers.Default) { snapshot.map(::renderStoryCard) }
+                        val rendered = withContext(Dispatchers.Default) { renderStoryCard(selected) }
                         val clip = selection?.let { exportStoryAudio(context, it) }
-                        RankingAccount.publishOfficialStory(rendered, clip)
-                        withContext(Dispatchers.IO) { draft.delete() }
+                        RankingAccount.publishOfficialStory(listOf(rendered), clip)
+                        withContext(Dispatchers.IO) {
+                            // Older drafts can contain several cards. Keep the unpublished cards for the next editing session.
+                            val remaining = snapshot.drop(1).filter { it.ready }
+                            runCatching {
+                                if (remaining.isEmpty()) draft.delete() else writeDraft(remaining, selection)
+                            }
+                        }
                         onPublished()
                     }
                     StorySave.IMAGE -> {
@@ -720,16 +737,7 @@ internal fun OfficialStoryEditor(
                     }
                     StorySave.DRAFT -> {
                         withContext(Dispatchers.IO) {
-                            val items = JSONArray().apply { snapshot.forEach { put(it.json()) } }
-                            val data = JSONObject().put("cards", items).put("audio", selection?.json())
-                            val output = draft.startWrite()
-                            try {
-                                output.write(data.toString().toByteArray(Charsets.UTF_8))
-                                draft.finishWrite(output)
-                            } catch (error: Exception) {
-                                draft.failWrite(output)
-                                throw error
-                            }
+                            writeDraft(snapshot, selection)
                         }
                         status = R.string.nb_story_draft_saved
                     }
@@ -759,7 +767,7 @@ internal fun OfficialStoryEditor(
             !busy -> onDismiss()
         }
     }
-    BackHandler(onBack = back)
+    BackHandler(enabled = active, onBack = back)
     audioDraft?.let { clip ->
         StoryAudioEditor(clip, onDone = { audio = it; audioDraft = null; status = 0 },
             onRemove = { audio = null; audioDraft = null }, onClose = { audioDraft = null })
@@ -795,204 +803,202 @@ internal fun OfficialStoryEditor(
             },
         )
     }
-    Column(Modifier.fillMaxSize().background(Bg).safeDrawingPadding().imePadding()) {
-        val editingText = textDraft
-        Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp)) {
-            val closeLabel = ui(if (editingText != null) R.string.nb_cancelar else R.string.nb_fechar)
-            Box(Modifier.align(Alignment.CenterStart)) {
-                IconBtn(Ico.BACK, back, modifier = Modifier.semantics { contentDescription = closeLabel })
-            }
-            Text(
-                ui(if (editingText != null) R.string.nb_story_tool_text else R.string.nb_story_editor),
-                Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = if (editingText != null) 108.dp else 52.dp),
-                color = TextMain, fontSize = 20.sp, textAlign = TextAlign.Center, maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (editingText != null) {
-                FilledTonalButton(onClick = {
-                    editSticker = false
-                    update { old ->
-                        if (newText) {
-                            if (editingText.text.isBlank()) old
-                            else {
-                                textIndex = old.texts.size
-                                old.copy(texts = old.texts + editingText)
-                            }
-                        } else {
-                            val texts = old.texts.mapIndexedNotNull { index, layer ->
-                                if (index == textIndex) editingText.takeIf { it.text.isNotBlank() } else layer
-                            }
-                            textIndex = textIndex.coerceAtMost(texts.lastIndex.coerceAtLeast(0))
-                            old.copy(texts = texts)
-                        }
-                    }
-                    textDraft = null
-                }, modifier = Modifier.align(Alignment.CenterEnd)) { Text(ui(R.string.nb_story_done_text)) }
-            }
-        }
-        if (editingText == null) {
-            AnimatedVisibility(
-                visible = status != 0, enter = slideInVertically { -it } + fadeIn(),
-                exit = slideOutVertically { -it } + fadeOut(),
-            ) {
-                if (status != 0) {
-                    Text(ui(status), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp)
-                        .clip(RoundedCornerShape(16.dp)).background(PanelHi).padding(10.dp),
-                        textAlign = TextAlign.Center, color = TextMain)
+    StoryScreenBackground {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+            val editingText = textDraft
+            Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp)) {
+                val closeLabel = ui(if (editingText != null) R.string.nb_cancelar else R.string.nb_fechar)
+                Box(Modifier.align(Alignment.CenterStart)) {
+                    IconBtn(Ico.BACK, back, modifier = Modifier.semantics { contentDescription = closeLabel })
                 }
-            }
-            Text(
-                ui(when {
-                    activeStories >= limit -> limitLabel
-                    admin -> R.string.nb_story_expiry
-                    else -> R.string.nb_story_community_public
-                }),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
-                textAlign = TextAlign.Center, color = TextMain, fontSize = 12.sp,
-            )
-        }
-        if (editingText != null) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                StoryTextEditor(editingText) { textDraft = it }
-            }
-        } else {
-            Column(Modifier.weight(1f).fillMaxWidth()) {
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                ) {
-                    cards.indices.forEach { index ->
-                        FilterChip(
-                            selected = active == index,
-                            onClick = { active = index; editSticker = false; textIndex = 0 },
-                            enabled = ready && !busy,
-                            label = { Text(ui(R.string.nb_story_card, index + 1)) },
-                        )
-                    }
-                    if (cards.size < 4) TextButton(onClick = {
-                        cards = cards + StoryArtwork()
-                        active = cards.lastIndex
+                AnimatedNickBarTitle(
+                    Modifier.align(Alignment.Center).fillMaxWidth()
+                        .padding(horizontal = if (editingText != null) 108.dp else 52.dp),
+                    title = ui(if (editingText != null) R.string.nb_story_tool_text else R.string.nb_story_editor),
+                )
+                if (editingText != null) {
+                    FilledTonalButton(onClick = {
                         editSticker = false
-                        textIndex = 0
-                    }, enabled = ready && !busy) { Text(ui(R.string.nb_story_add_card)) }
+                        update { old ->
+                            if (newText) {
+                                if (editingText.text.isBlank()) old
+                                else {
+                                    textIndex = old.texts.size
+                                    old.copy(texts = old.texts + editingText)
+                                }
+                            } else {
+                                val texts = old.texts.mapIndexedNotNull { index, layer ->
+                                    if (index == textIndex) editingText.takeIf { it.text.isNotBlank() } else layer
+                                }
+                                textIndex = textIndex.coerceAtMost(texts.lastIndex.coerceAtLeast(0))
+                                old.copy(texts = texts)
+                            }
+                        }
+                        textDraft = null
+                    }, modifier = Modifier.align(Alignment.CenterEnd)) { Text(ui(R.string.nb_story_done_text)) }
                 }
-                BoxWithConstraints(
-                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center,
+            }
+            if (editingText == null) {
+                AnimatedVisibility(
+                    visible = status != 0, enter = slideInVertically { -it } + fadeIn(),
+                    exit = slideOutVertically { -it } + fadeOut(),
                 ) {
-                    val width = minOf(maxWidth, maxHeight * (9f / 16f))
-                    if (width > 0.dp) {
-                        StoryArtworkPreview(
-                            card, editingImage = editingImage, selectedText = selectedText,
-                            modifier = Modifier.size(width, width * (16f / 9f)),
-                            onStartTransform = {
-                                snapX.begin(if (editingImage) card.stickerX else selectedText?.x ?: 0.5f)
-                                snapY.begin(if (editingImage) card.stickerY else selectedText?.y ?: 0.5f)
-                                snapAngle.begin(if (editingImage) card.stickerAngle else selectedText?.angle ?: 0f)
-                            },
-                        ) { delta, zoom, rotation ->
-                            if (ready && !busy) update { old ->
-                                if (editingImage && old.sticker != null) old.copy(
-                                    stickerX = snapX.move(delta.x, -1f..2f),
-                                    stickerY = snapY.move(delta.y, -1f..2f),
-                                    stickerSize = (old.stickerSize * zoom).coerceIn(0.15f, MAX_IMAGE_SCALE),
-                                    stickerAngle = snapAngle.move(rotation),
-                                ) else if (selectedText != null) old.copy(texts = old.texts.mapIndexed { index, layer ->
-                                    if (index == textIndex) layer.copy(
-                                        x = snapX.move(delta.x, 0.15f..0.85f),
-                                        y = snapY.move(delta.y, 0.12f..0.88f),
-                                        size = (layer.size * zoom).coerceIn(23f, 72f),
-                                        angle = snapAngle.move(rotation),
-                                    ) else layer
-                                }) else old
+                    if (status != 0) {
+                        Text(ui(status), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp)
+                            .clip(RoundedCornerShape(16.dp)).background(PanelHi).padding(10.dp),
+                            textAlign = TextAlign.Center, color = TextMain)
+                    }
+                }
+                Text(
+                    ui(when {
+                        activeStories >= limit -> limitLabel
+                        admin -> R.string.nb_story_expiry
+                        else -> R.string.nb_story_community_public
+                    }),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+                    textAlign = TextAlign.Center, color = TextMain, fontSize = 12.sp,
+                )
+            }
+            if (editingText != null) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    StoryTextEditor(editingText) { textDraft = it }
+                }
+            } else {
+                Column(Modifier.weight(1f).fillMaxWidth()) {
+                    BoxWithConstraints(
+                        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val width = minOf(maxWidth, maxHeight * (9f / 16f))
+                        if (width > 0.dp) {
+                            StoryArtworkPreview(
+                                card, editingImage = editingImage, selectedText = selectedText,
+                                modifier = Modifier.size(width, width * (16f / 9f)),
+                                onStartTransform = {
+                                    snapX.begin(if (editingImage) card.stickerX else selectedText?.x ?: 0.5f)
+                                    snapY.begin(if (editingImage) card.stickerY else selectedText?.y ?: 0.5f)
+                                    snapAngle.begin(if (editingImage) card.stickerAngle else selectedText?.angle ?: 0f)
+                                },
+                            ) { delta, zoom, rotation ->
+                                if (ready && !busy) update { old ->
+                                    if (editingImage && old.sticker != null) old.copy(
+                                        stickerX = snapX.move(delta.x, -1f..2f),
+                                        stickerY = snapY.move(delta.y, -1f..2f),
+                                        stickerSize = (old.stickerSize * zoom).coerceIn(0.15f, MAX_IMAGE_SCALE),
+                                        stickerAngle = snapAngle.move(rotation),
+                                    ) else if (selectedText != null) old.copy(texts = old.texts.mapIndexed { index, layer ->
+                                        if (index == textIndex) layer.copy(
+                                            x = snapX.move(delta.x, 0.15f..0.85f),
+                                            y = snapY.move(delta.y, 0.12f..0.88f),
+                                            size = (layer.size * zoom).coerceIn(23f, 72f),
+                                            angle = snapAngle.move(rotation),
+                                        ) else layer
+                                    }) else old
+                                }
+                            }
+                        }
+                        val toolEnabled = ready && !busy
+                        Column(
+                            Modifier.align(Alignment.CenterEnd).width(54.dp).fillMaxHeight()
+                                .verticalScroll(rememberScrollState()).padding(vertical = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+                        ) {
+                            StoryEditorTool(Ico.STORY_TEXT, ui(R.string.nb_story_add_text),
+                                enabled = toolEnabled && card.texts.size < MAX_TEXT_LAYERS) {
+                                newText = true
+                                textDraft = StoryTextLayer()
+                            }
+                            StoryEditorTool(Ico.DISC, ui(R.string.nb_story_background_color), toolEnabled,
+                                swatch = Color(card.backgroundColor ?: DEFAULT_STORY_COLOR)) { choosingColor = true }
+                            StoryEditorTool(Ico.STORY_BACKGROUND, ui(R.string.nb_story_background), toolEnabled) {
+                                backgroundPicker.launch("image/*")
+                            }
+                            StoryEditorTool(Ico.STORY_IMAGE, ui(R.string.nb_story_image),
+                                toolEnabled && pendingCameraFile == null) { choosingImage = true }
+                            StoryEditorTool(Ico.NOTE, ui(R.string.nb_story_audio), toolEnabled) {
+                                audio?.let { audioDraft = it } ?: audioPicker.launch(arrayOf("audio/*"))
+                            }
+                            StoryEditorTool(Ico.DOWNLOAD, ui(R.string.nb_story_export_image), toolEnabled && card.ready) {
+                                save(StorySave.IMAGE)
                             }
                         }
                     }
+                    audio?.let {
+                        TextButton(onClick = { audioPicker.launch(arrayOf("audio/*")) },
+                            enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                            Text(ui(R.string.nb_story_audio_change, it.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    if (card.ready) {
+                        FlowRow(
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                        ) {
+                            card.texts.indices.forEach { index ->
+                                FilterChip(selected = !editSticker && textIndex == index, onClick = {
+                                    if (!editSticker && textIndex == index) {
+                                        newText = false
+                                        textDraft = card.texts[index]
+                                    } else { editSticker = false; textIndex = index }
+                                }, enabled = !busy, label = { Text(ui(R.string.nb_story_text_layer, index + 1)) })
+                            }
+                            if (card.texts.isNotEmpty() && card.sticker != null) {
+                                FilterChip(selected = editSticker, onClick = { editSticker = true }, enabled = !busy,
+                                    label = { Text(ui(R.string.nb_story_move_image)) })
+                            }
+                            if (card.background != null || card.backgroundColor != null) TextButton(
+                                onClick = { update { it.copy(background = null, backgroundColor = null) } }, enabled = !busy,
+                            ) { Text(ui(R.string.nb_story_clear_background)) }
+                            if (card.sticker != null) TextButton(onClick = {
+                                editSticker = false
+                                update { it.copy(sticker = null, stickerAngle = 0f) }
+                            }, enabled = !busy) { Text(ui(R.string.nb_story_clear_image)) }
+                        }
+                    }
                 }
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                HorizontalDivider(color = PanelHi)
+                Column(
+                    Modifier.fillMaxWidth().background(Bg.copy(alpha = 0.8f))
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    OutlinedButton(onClick = {
-                        newText = true
-                        textDraft = StoryTextLayer()
-                    }, enabled = ready && !busy && card.texts.size < MAX_TEXT_LAYERS) {
-                        Text(ui(R.string.nb_story_add_text))
-                    }
-                    OutlinedButton(onClick = { choosingColor = true }, enabled = ready && !busy) {
-                        Text(ui(R.string.nb_story_background_color))
-                    }
-                    OutlinedButton(onClick = { backgroundPicker.launch("image/*") }, enabled = ready && !busy) {
-                        Text(ui(R.string.nb_story_background))
-                    }
-                    OutlinedButton(
-                        onClick = { choosingImage = true },
-                        enabled = ready && !busy && pendingCameraFile == null,
-                    ) { Text(ui(R.string.nb_story_image)) }
-                    OutlinedButton(onClick = {
-                        audio?.let { audioDraft = it } ?: audioPicker.launch(arrayOf("audio/*"))
-                    }, enabled = ready && !busy) { Text(ui(R.string.nb_story_audio)) }
-                    OutlinedButton(onClick = { save(StorySave.IMAGE) }, enabled = ready && !busy && card.ready) {
-                        Text(ui(R.string.nb_story_export_image))
-                    }
-                }
-                audio?.let {
-                    TextButton(onClick = { audioPicker.launch(arrayOf("audio/*")) },
-                        enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text(ui(R.string.nb_story_audio_change, it.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                if (card.ready || cards.size > 1) {
-                    FlowRow(
-                        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                    ) {
-                        card.texts.indices.forEach { index ->
-                            FilterChip(selected = !editSticker && textIndex == index, onClick = {
-                                if (!editSticker && textIndex == index) {
-                                    newText = false
-                                    textDraft = card.texts[index]
-                                } else { editSticker = false; textIndex = index }
-                            }, enabled = !busy, label = { Text(ui(R.string.nb_story_text_layer, index + 1)) })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { save(StorySave.DRAFT) }, enabled = ready && !busy, modifier = Modifier.weight(1f)) {
+                            Text(ui(R.string.nb_story_save_draft), textAlign = TextAlign.Center)
                         }
-                        if (card.texts.isNotEmpty() && card.sticker != null) {
-                            FilterChip(selected = editSticker, onClick = { editSticker = true }, enabled = !busy,
-                                label = { Text(ui(R.string.nb_story_move_image)) })
-                        }
-                        if (card.background != null || card.backgroundColor != null) TextButton(
-                            onClick = { update { it.copy(background = null, backgroundColor = null) } }, enabled = !busy,
-                        ) { Text(ui(R.string.nb_story_clear_background)) }
-                        if (card.sticker != null) TextButton(onClick = {
-                            editSticker = false
-                            update { it.copy(sticker = null, stickerAngle = 0f) }
-                        }, enabled = !busy) { Text(ui(R.string.nb_story_clear_image)) }
-                        if (cards.size > 1) TextButton(onClick = {
-                            cards = cards.filterIndexed { index, _ -> index != active }
-                            active = active.coerceAtMost(cards.lastIndex)
-                            editSticker = false
-                            textIndex = 0
-                            status = 0
-                        }, enabled = !busy) { Text(ui(R.string.nb_story_remove_card)) }
+                        FilledTonalButton(
+                            onClick = { save(StorySave.PUBLISH) },
+                            enabled = ready && !busy && activeStories < limit && card.ready,
+                            modifier = Modifier.weight(1f),
+                        ) { Text(ui(R.string.nb_story_publish), textAlign = TextAlign.Center) }
                     }
                 }
             }
-            HorizontalDivider(color = PanelHi)
-            Column(
-                Modifier.fillMaxWidth().background(Bg)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { save(StorySave.DRAFT) }, enabled = ready && !busy, modifier = Modifier.weight(1f)) {
-                        Text(ui(R.string.nb_story_save_draft), textAlign = TextAlign.Center)
-                    }
-                    FilledTonalButton(
-                        onClick = { save(StorySave.PUBLISH) },
-                        enabled = ready && !busy && activeStories < limit && cards.all { it.ready },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(ui(R.string.nb_story_publish), textAlign = TextAlign.Center) }
-                }
-            }
+        }
+    }
+}
+
+@Composable
+private fun StoryEditorTool(
+    icon: Ico,
+    label: String,
+    enabled: Boolean,
+    swatch: Color? = null,
+    onClick: () -> Unit,
+) {
+    val foreground = if (enabled) TextMain else TextDim.copy(alpha = 0.6f)
+    Box(
+        Modifier.size(44.dp).clip(CircleShape)
+            .background(Panel.copy(alpha = 0.94f)).border(1.dp, Accent.copy(alpha = 0.34f), CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (swatch == null) {
+            PlayerIcon(icon, foreground, Modifier.size(20.dp))
+        } else {
+            Box(Modifier.size(23.dp).clip(CircleShape).background(swatch).border(1.dp, foreground, CircleShape))
         }
     }
 }
