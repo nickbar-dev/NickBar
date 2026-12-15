@@ -2,24 +2,45 @@ package com.example.nickbar
 
 import android.content.Context
 import androidx.compose.runtime.mutableLongStateOf
+import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 
 internal const val DAY_MS = 86_400_000L
 
+internal const val SMART_FORMAT_LIMIT = 5
+
+internal fun smartFormatKey(value: String): String? = value.trim().uppercase(Locale.ROOT)
+    .takeIf { it.length in 1..12 && it.all(Char::isLetterOrDigit) }
+
+internal fun normalizeSmartFormats(values: Iterable<String>): List<String> = values
+    .mapNotNull(::smartFormatKey).distinct().take(SMART_FORMAT_LIMIT)
+
 data class SmartRules(
-    val format: String = "",
+    val formats: List<String> = emptyList(),
     val addedDays: Int = 0,
     val favoritesOnly: Boolean = false,
     val unplayedDays: Int = 0,
 ) {
-    internal fun toJson() = JSONObject().put("format", format).put("addedDays", addedDays)
-        .put("favoritesOnly", favoritesOnly).put("unplayedDays", unplayedDays)
+    internal fun toJson(): JSONObject {
+        val selected = normalizeSmartFormats(formats)
+        return JSONObject().put("formats", JSONArray(selected)).put("format", selected.firstOrNull().orEmpty())
+            .put("addedDays", addedDays).put("favoritesOnly", favoritesOnly).put("unplayedDays", unplayedDays)
+    }
 
     internal companion object {
-        fun read(json: JSONObject) = SmartRules(
-            json.optString("format"), json.optInt("addedDays").coerceIn(0, 365),
-            json.optBoolean("favoritesOnly"), json.optInt("unplayedDays").coerceIn(0, 365),
-        )
+        fun read(json: JSONObject): SmartRules {
+            val formats = json.optJSONArray("formats")
+            return SmartRules(
+                formats = normalizeSmartFormats(
+                    if (formats == null) listOf(json.optString("format"))
+                    else List(formats.length().coerceAtMost(64)) { formats.optString(it) },
+                ),
+                addedDays = json.optInt("addedDays").coerceIn(0, 365),
+                favoritesOnly = json.optBoolean("favoritesOnly"),
+                unplayedDays = json.optInt("unplayedDays").coerceIn(0, 365),
+            )
+        }
     }
 }
 
@@ -74,8 +95,9 @@ internal class ListeningHistory(context: Context) {
         val currentRevision = revision.longValue
         val addedSince = now - rules.addedDays * DAY_MS
         val unplayedSince = now - rules.unplayedDays * DAY_MS
+        val formats = normalizeSmartFormats(rules.formats).toSet()
         return tracks.filter { track ->
-            (rules.format.isBlank() || track.format.equals(rules.format, ignoreCase = true)) &&
+            (formats.isEmpty() || track.format in formats) &&
                 (!rules.favoritesOnly || track.id in favoriteIds) &&
                 (rules.addedDays == 0 || prefs.getLong("added/${track.id}", 0L) >= addedSince) &&
                 (rules.unplayedDays == 0 || prefs.getLong("played/${track.id}", 0L) <= unplayedSince)

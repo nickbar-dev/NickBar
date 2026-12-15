@@ -84,6 +84,13 @@ fun QueueScreen(vm: PlayerViewModel, onClose: () -> Unit) {
 private fun ColumnScope.QueueContents(vm: PlayerViewModel, add: () -> Unit, onClose: () -> Unit) {
     val queue = vm.queue
     val current = vm.currentIndex
+    val localIds = remember(queue) { queue.filterNot(Track::isOnline).map(Track::id).distinct() }
+    var playlistSnapshot by rememberSaveable { mutableStateOf<LongArray?>(null) }
+    var skippedOnline by rememberSaveable { mutableStateOf(false) }
+    playlistSnapshot?.let { snapshot ->
+        PlaylistEditor(vm, initialTracks = snapshot.toList(), fromQueue = true, skippedOnline = skippedOnline,
+            dismiss = { playlistSnapshot = null })
+    }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = current.coerceAtLeast(0))
     val keys = remember(queue) {
         val occurrences = mutableMapOf<Long, Int>()
@@ -121,6 +128,15 @@ private fun ColumnScope.QueueContents(vm: PlayerViewModel, add: () -> Unit, onCl
             QueueIcon(Ico.PLUS, ui(R.string.nb_adicionar_a_fila), add)
             if (queue.isNotEmpty()) QueueIcon(Ico.CHECK, ui(R.string.nb_queue_select)) { selecting = true }
             QueueMenuButton { dismiss ->
+                DropdownMenuItem(
+                    text = { Text(ui(R.string.nb_queue_save_playlist)) },
+                    enabled = localIds.isNotEmpty(),
+                    onClick = {
+                        skippedOnline = queue.any(Track::isOnline)
+                        playlistSnapshot = localIds.toLongArray()
+                        dismiss()
+                    },
+                )
                 DropdownMenuItem(
                     text = { Text(ui(R.string.nb_limpar_proximas)) },
                     enabled = current >= 0 && current < queue.lastIndex,

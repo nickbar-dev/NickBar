@@ -309,12 +309,8 @@ fun DetailScreen(vm: PlayerViewModel, d: Detail, onBack: () -> Unit, onAdd: (Tra
     }
     val playlist = vm.playlists.firstOrNull { it.id == d.playlistId }
     var editing by remember(d) { mutableStateOf(false) }
-    if (editing && playlist?.smartRules != null) {
-        SmartPlaylistEditor(playlist, { editing = false }) { name, rules -> vm.saveSmartPlaylist(playlist.id, name, rules) }
-    } else if (editing && playlist != null) {
-        PlaylistEditor(playlist, dismiss = { editing = false }) { name, description, cover ->
-            vm.editPlaylist(playlist.id, name, description, cover)
-        }
+    if (editing && playlist != null) {
+        PlaylistEditor(vm, playlist, dismiss = { editing = false })
     }
     val selectedSmartTracks = playlist?.takeIf { it.smartRules != null }?.let(vm::playlistTracks)
     val tracks = remember(d, vm.playlists, vm.tracks, selectedSmartTracks) {
@@ -377,44 +373,18 @@ fun DetailScreen(vm: PlayerViewModel, d: Detail, onBack: () -> Unit, onAdd: (Tra
 
 // ---------------------------------------------------------------- playlists
 
-@Composable
-fun NameDialog(title: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    NickBarDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                singleLine = true,
-                placeholder = { Text(ui(R.string.nb_nome_da_playlist)) },
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { if (name.isNotBlank()) onConfirm(name.trim()) }) { Text(ui(R.string.nb_criar)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(ui(R.string.nb_cancelar)) } },
-        containerColor = PanelHi,
-    )
-}
-
 @UnstableApi
 @Composable
 fun PlaylistsScreen(vm: PlayerViewModel, onOpenMostPlayed: () -> Unit, onOpen: (Playlist) -> Unit) {
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
     val editing = vm.playlists.firstOrNull { it.id == editId }
-    if (editing?.smartRules != null) {
-        SmartPlaylistEditor(editing, { editId = null }) { name, rules -> vm.saveSmartPlaylist(editing.id, name, rules) }
-    } else if (editing != null) {
-        PlaylistEditor(editing, dismiss = { editId = null }) { name, description, cover ->
-            vm.editPlaylist(editing.id, name, description, cover)
-        }
+    if (editing != null) {
+        PlaylistEditor(vm, editing, dismiss = { editId = null })
     }
-    var creating by remember { mutableStateOf(false) }
+    var creating by rememberSaveable { mutableStateOf(false) }
     var creatingSmart by rememberSaveable { mutableStateOf(false) }
     if (creatingSmart) {
-        SmartPlaylistEditor(null, { creatingSmart = false }) { name, rules -> vm.saveSmartPlaylist(null, name, rules) }
+        PlaylistEditor(vm, smart = true, dismiss = { creatingSmart = false })
     }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -494,21 +464,15 @@ fun PlaylistsScreen(vm: PlayerViewModel, onOpenMostPlayed: () -> Unit, onOpen: (
         }
     }
     if (creating) {
-        NameDialog(ui(R.string.nb_nova_playlist), { creating = false }) { name ->
-            vm.createPlaylist(name)
-            creating = false
-        }
+        PlaylistEditor(vm, dismiss = { creating = false })
     }
 }
 
 @Composable
 fun AddToPlaylistDialog(vm: PlayerViewModel, track: Track, onDismiss: () -> Unit) {
-    var creating by remember { mutableStateOf(false) }
+    var creating by rememberSaveable { mutableStateOf(false) }
     if (creating) {
-        NameDialog(ui(R.string.nb_nova_playlist), onDismiss) { name ->
-            vm.createPlaylist(name, track)
-            onDismiss()
-        }
+        PlaylistEditor(vm, initialTracks = listOf(track.id), dismiss = onDismiss)
         return
     }
     NickBarDialog(

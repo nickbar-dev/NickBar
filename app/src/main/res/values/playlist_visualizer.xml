@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_queue_save_playlist">Salvar fila como playlist</string>
+    <string name="nb_queue_playlist_local_only">A playlist vai incluir as faixas locais da fila. As faixas online ficam de fora.</string>
+    <string name="nb_playlist_cover_preview">Prévia da capa da playlist</string>
+    <string name="nb_smart_formats">Formatos de áudio</string>
+    <string name="nb_smart_formats_limit">Escolha até %d formatos. A faixa pode corresponder a qualquer um deles.</string>
+    <string name="nb_smart_any_format">Qualquer formato</string>
+    <string name="nb_visualizer_linear">Linear</string>
+</resources>

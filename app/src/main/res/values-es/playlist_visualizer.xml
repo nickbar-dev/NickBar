@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_queue_save_playlist">Guardar cola como lista</string>
+    <string name="nb_queue_playlist_local_only">La lista incluirá las pistas locales de la cola. Las pistas en línea quedarán fuera.</string>
+    <string name="nb_playlist_cover_preview">Vista previa de la portada de la lista</string>
+    <string name="nb_smart_formats">Formatos de audio</string>
+    <string name="nb_smart_formats_limit">Elige hasta %d formatos. Una pista puede coincidir con cualquiera de ellos.</string>
+    <string name="nb_smart_any_format">Cualquier formato</string>
+    <string name="nb_visualizer_linear">Lineal</string>
+</resources>

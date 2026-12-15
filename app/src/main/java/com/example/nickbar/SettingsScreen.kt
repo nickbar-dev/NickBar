@@ -159,18 +159,13 @@ internal fun SettingsScreen(
                             }
                             SettingsHint(ui(R.string.nb_settings_visualizer_toggle_help))
                             SettingsDivider()
-                            SettingsChoice(ui(R.string.nb_barras), vm.visualizer == Viz.BARS) { vm.changeVisualizer(Viz.BARS) }
-                            SettingsHint(ui(R.string.nb_settings_bars_help))
-                            SettingsChoice(ui(R.string.nb_espectrograma), vm.visualizer == Viz.SPECTROGRAM) {
-                                vm.changeVisualizer(Viz.SPECTROGRAM)
-                            }
-                            SettingsHint(ui(R.string.nb_settings_spectrogram_help))
+                            VisualizerChoices(vm.visualizer, vm::changeVisualizer)
 
                             SettingsDivider()
                             SettingsLabel(ui(R.string.nb_escala_do_espectrograma))
                             SettingsHint(ui(R.string.nb_settings_scale_help))
                             SettingsChoice(ui(R.string.nb_logaritmica), vm.logScale) { vm.changeLogScale(true) }
-                            SettingsChoice("Linear", !vm.logScale) { vm.changeLogScale(false) }
+                            SettingsChoice(ui(R.string.nb_visualizer_linear), !vm.logScale) { vm.changeLogScale(false) }
                         }
                         SettingsSection.APPEARANCE -> {
                             NickTheme.entries.filter { it != NickTheme.WALLPAPER }.chunked(2).forEach { pair ->

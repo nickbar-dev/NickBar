@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_queue_save_playlist">Enregistrer la file en playlist</string>
+    <string name="nb_queue_playlist_local_only">La playlist inclura les pistes locales de la file. Les pistes en ligne seront exclues.</string>
+    <string name="nb_playlist_cover_preview">Aperçu de la couverture de la playlist</string>
+    <string name="nb_smart_formats">Formats audio</string>
+    <string name="nb_smart_formats_limit">Choisissez jusqu’à %d formats. Une piste peut correspondre à n’importe lequel.</string>
+    <string name="nb_smart_any_format">Tous les formats</string>
+    <string name="nb_visualizer_linear">Linéaire</string>
+</resources>

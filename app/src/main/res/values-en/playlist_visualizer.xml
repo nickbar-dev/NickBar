@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_queue_save_playlist">Save queue as playlist</string>
+    <string name="nb_queue_playlist_local_only">The playlist will include local tracks from the queue. Online tracks will be left out.</string>
+    <string name="nb_playlist_cover_preview">Playlist cover preview</string>
+    <string name="nb_smart_formats">Audio formats</string>
+    <string name="nb_smart_formats_limit">Choose up to %d formats. A track can match any of them.</string>
+    <string name="nb_smart_any_format">Any format</string>
+    <string name="nb_visualizer_linear">Linear</string>
+</resources>

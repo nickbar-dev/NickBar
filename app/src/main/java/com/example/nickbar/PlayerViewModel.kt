@@ -686,24 +686,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         playlistStore.save(newList)
     }
 
-    fun createPlaylist(name: String, first: Track? = null) {
-        val p = Playlist(java.util.UUID.randomUUID().toString(), name, listOfNotNull(first?.id))
-        savePlaylists(playlists + p)
-    }
-
-    internal fun saveSmartPlaylist(id: String?, name: String, rules: SmartRules) {
+    internal fun savePlaylist(
+        id: String?,
+        name: String,
+        description: String,
+        cover: String?,
+        smartRules: SmartRules?,
+        initialTracks: List<Long> = emptyList(),
+    ) {
         if (id == null) {
-            savePlaylists(playlists + Playlist(java.util.UUID.randomUUID().toString(), name, emptyList(), smartRules = rules))
-        } else {
-            savePlaylists(playlists.map {
-                if (it.id == id && it.smartRules != null) it.copy(name = name, smartRules = rules) else it
-            })
+            val playlist = Playlist(java.util.UUID.randomUUID().toString(), name.trim(), initialTracks.distinct(),
+                description.trim(), cover, smartRules)
+            savePlaylists(playlists + playlist)
+            return
         }
-    }
-
-    internal fun editPlaylist(id: String, name: String, description: String, cover: String?) {
-        val playlist = playlists.firstOrNull { it.id == id }
-        if (playlist == null) {
+        if (playlists.none { it.id == id }) {
             PlaylistArtwork.delete(getApplication(), cover)
             return
         }
@@ -712,6 +709,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 name = if (id == FAVORITES_ID) it.name else name.trim(),
                 description = description.trim(),
                 cover = cover,
+                smartRules = smartRules,
             ) else it
         })
     }

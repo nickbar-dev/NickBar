@@ -20,17 +20,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,7 +43,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,54 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.Locale
 import kotlin.math.roundToLong
-
-@Composable
-internal fun SmartPlaylistEditor(playlist: Playlist?, close: () -> Unit, save: (String, SmartRules) -> Unit) {
-    val old = playlist?.smartRules
-    var name by rememberSaveable(playlist?.id) { mutableStateOf(playlist?.name.orEmpty()) }
-    var format by rememberSaveable(playlist?.id) { mutableStateOf(old?.format.orEmpty()) }
-    var favorites by rememberSaveable(playlist?.id) { mutableStateOf(old?.favoritesOnly == true) }
-    var added by rememberSaveable(playlist?.id) { mutableStateOf(old?.addedDays?.takeIf { it > 0 }?.toString().orEmpty()) }
-    var unplayed by rememberSaveable(playlist?.id) { mutableStateOf(old?.unplayedDays?.takeIf { it > 0 }?.toString().orEmpty()) }
-    val addedDays = added.toIntOrNull() ?: 0
-    val unplayedDays = unplayed.toIntOrNull() ?: 0
-
-    NickBarDialog(
-        onDismissRequest = close,
-        title = { Text(ui(R.string.nb_smart_playlist)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(ui(R.string.nb_smart_rule_help))
-                OutlinedTextField(name, { name = it.take(120) }, label = { Text(ui(R.string.nb_nome_da_playlist)) },
-                    singleLine = true)
-                OutlinedTextField(format, { format = it.filter(Char::isLetterOrDigit).take(12) },
-                    label = { Text(ui(R.string.nb_smart_format)) }, singleLine = true)
-                OutlinedTextField(added, { added = it.filter { c -> c in '0'..'9' }.take(3) },
-                    label = { Text(ui(R.string.nb_smart_added_days)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = addedDays > 365)
-                OutlinedTextField(unplayed, { unplayed = it.filter { c -> c in '0'..'9' }.take(3) },
-                    label = { Text(ui(R.string.nb_smart_unplayed_days)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = unplayedDays > 365)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(ui(R.string.nb_smart_favorites), Modifier.weight(1f))
-                    Switch(checked = favorites, onCheckedChange = { favorites = it })
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                save(name.trim(), SmartRules(format.uppercase(Locale.ROOT), addedDays, favorites, unplayedDays))
-                close()
-            }, enabled = name.isNotBlank() && addedDays <= 365 && unplayedDays <= 365) {
-                Text(ui(R.string.nb_salvar))
-            }
-        },
-        dismissButton = { TextButton(onClick = close) { Text(ui(R.string.nb_cancelar)) } },
-        containerColor = PanelHi,
-    )
-}
 
 private fun sortLabel(mode: SortMode) = ui(when (mode) {
     SortMode.ARTIST -> R.string.nb_artista
