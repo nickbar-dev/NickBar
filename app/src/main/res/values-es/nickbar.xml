@@ -5,8 +5,23 @@
   <string name="nb_reproducao">Reproducción</string>
   <string name="nb_crossfade_replaygain_e_temporizador_de_sono">Crossfade, ReplayGain y temporizador de apagado</string>
   <string name="nb_visualizador">Visualizador</string>
+  <string name="nb_visualizer_fullscreen">Visualizador a pantalla completa</string>
+  <string name="nb_visualizer_artwork">Portada de fondo</string>
+  <string name="nb_visualizer_artwork_help">Muestra la portada detrás de los gráficos a pantalla completa.</string>
+  <string name="nb_visualizer_back_player">Volver al reproductor</string>
+  <string name="nb_visualizer_prev">Canción anterior</string>
+  <string name="nb_visualizer_next">Siguiente canción</string>
+  <string name="nb_visualizer_pause">Pausar</string>
+  <string name="nb_visualizer_play">Reproducir</string>
+  <string name="nb_visualizer_full_linear">Lineal</string>
   <string name="nb_barras_espectrograma_e_escala">Barras, espectrograma y escala</string>
   <string name="nb_aparencia">Apariencia</string>
+  <string name="nb_theme_custom_color">Color personalizado</string>
+  <string name="nb_theme_custom_help">Elige el tono, la saturación y el brillo. Aplica el color a todo NickBar.</string>
+  <string name="nb_theme_color_area">Área de saturación y brillo</string>
+  <string name="nb_theme_hue">Tono</string>
+  <string name="nb_theme_contrast_help">El color de acento puede aclararse automáticamente para mantener la legibilidad.</string>
+  <string name="nb_theme_reset_purple">Morado original</string>
   <string name="nb_cores_wallpaper_e_opacidade">Colores, fondo de pantalla y opacidad</string>
   <string name="nb_importar_e_exportar_os_dados_do_nickbar">Importar y exportar datos de NickBar</string>
   <string name="nb_configuracoes">Ajustes</string>
@@ -296,4 +311,11 @@
     <string name="nb_settings_import_help">Toca Importar copia y elige un archivo JSON de NickBar. Sus listas se combinan con las que ya tienes.</string>
     <string name="nb_settings_replaygain_help">Usa las etiquetas ReplayGain de los archivos para reducir las diferencias de volumen entre pistas o álbumes.</string>
     <string name="nb_settings_timer_help">Pausa la reproducción al cabo del tiempo elegido o al terminar la pista actual.</string>
+  <string name="nb_tag_alternative">Escritura alternativa (seleccionar archivo)</string>
+  <string name="nb_tag_alternative_hint">Si falla el guardado normal, selecciona el archivo original. Se conserva una copia de seguridad.</string>
+  <string name="nb_tag_selection_mismatch">El archivo seleccionado no coincide con la canción original.</string>
+  <string name="nb_tag_stage_read">No se pudo leer el archivo o preparar la copia temporal.</string>
+  <string name="nb_tag_stage_metadata">No se pudo editar el formato o las etiquetas existentes.</string>
+  <string name="nb_tag_stage_verify">La verificación falló. Se conservó el original.</string>
+  <string name="nb_tag_stage_write">No se pudo escribir mediante el proveedor. Comprueba los permisos o prueba la escritura alternativa.</string>
 </resources>

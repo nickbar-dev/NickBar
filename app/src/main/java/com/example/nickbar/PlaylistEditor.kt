@@ -23,13 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,7 +105,7 @@ internal fun PlaylistCover(playlist: Playlist, fallback: Track?, size: Dp) {
     }
     val artwork = image
     if (artwork == null) Cover(fallback, size)
-    else Image(artwork, null, Modifier.size(size).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+    else Image(artwork, null, Modifier.size(size).clip(NickDesign.control), contentScale = ContentScale.Crop)
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -200,7 +196,7 @@ internal fun PlaylistEditor(
                     else Image(image, ui(R.string.nb_playlist_cover_preview), Modifier.matchParentSize(),
                         contentScale = ContentScale.Crop)
                 }
-                OutlinedButton(enabled = !saving, onClick = { picker.launch("image/*") },
+                NbOutlinedButton(enabled = !saving, onClick = { picker.launch("image/*") },
                     modifier = Modifier.fillMaxWidth()) {
                     Text(ui(R.string.nb_escolher_capa))
                 }
@@ -208,7 +204,7 @@ internal fun PlaylistEditor(
                     Text(ui(R.string.nb_imagem_escolhida), color = Accent, textAlign = TextAlign.Center)
                 }
                 if (picked != null || (!removeCover && playlist?.cover != null)) {
-                    TextButton(enabled = !saving, onClick = {
+                    NbTextButton(enabled = !saving, onClick = {
                         picked = null
                         removeCover = true
                         failed = false
@@ -216,14 +212,14 @@ internal fun PlaylistEditor(
                 }
                 if (failed) Text(ui(R.string.nb_nao_foi_possivel_ler_a_imagem_escolha_outra_capa))
                 if (skippedOnline) Text(ui(R.string.nb_queue_playlist_local_only), color = TextDim)
-                OutlinedTextField(name, { name = it.take(100) }, label = { Text(ui(R.string.nb_nome_da_playlist)) },
+                NbField(name, { name = it.take(100) }, label = { Text(ui(R.string.nb_nome_da_playlist)) },
                     modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = id != FAVORITES_ID && !saving)
-                OutlinedTextField(description, { description = it.take(500) }, label = { Text(ui(R.string.nb_descricao)) },
+                NbField(description, { description = it.take(500) }, label = { Text(ui(R.string.nb_descricao)) },
                     modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 4, enabled = !saving)
 
                 if (smart) {
                     Text(ui(R.string.nb_smart_rule_help), color = TextDim)
-                    OutlinedButton(onClick = { formatsOpen = !formatsOpen }, enabled = !saving,
+                    NbOutlinedButton(onClick = { formatsOpen = !formatsOpen }, enabled = !saving,
                         modifier = Modifier.fillMaxWidth()) {
                         Text(ui(R.string.nb_smart_formats))
                     }
@@ -245,11 +241,11 @@ internal fun PlaylistEditor(
                             }
                         }
                     }
-                    OutlinedTextField(added, { added = it.filter { c -> c in '0'..'9' }.take(3) },
+                    NbField(added, { added = it.filter { c -> c in '0'..'9' }.take(3) },
                         modifier = Modifier.fillMaxWidth(), label = { Text(ui(R.string.nb_smart_added_days)) },
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = addedDays > 365, enabled = !saving)
-                    OutlinedTextField(unplayed, { unplayed = it.filter { c -> c in '0'..'9' }.take(3) },
+                    NbField(unplayed, { unplayed = it.filter { c -> c in '0'..'9' }.take(3) },
                         modifier = Modifier.fillMaxWidth(), label = { Text(ui(R.string.nb_smart_unplayed_days)) },
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = unplayedDays > 365, enabled = !saving)
@@ -262,7 +258,7 @@ internal fun PlaylistEditor(
             }
         },
         confirmButton = {
-            FilledTonalButton(
+            NbTonalButton(
                 enabled = !saving && name.isNotBlank() && (picked == null || preview != null) &&
                     addedDays <= 365 && unplayedDays <= 365,
                 onClick = {
@@ -297,6 +293,6 @@ internal fun PlaylistEditor(
                 Text(ui(if (saving) R.string.nb_salvando else if (id == null) R.string.nb_criar else R.string.nb_salvar))
             }
         },
-        dismissButton = { TextButton(enabled = !saving, onClick = dismiss) { Text(ui(R.string.nb_cancelar)) } },
+        dismissButton = { NbTextButton(enabled = !saving, onClick = dismiss) { Text(ui(R.string.nb_cancelar)) } },
     )
 }

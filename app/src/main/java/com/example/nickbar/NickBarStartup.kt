@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -210,7 +209,7 @@ private fun UpdateOverlay(updates: NickBarUpdateModel, modifier: Modifier) {
             title = { Text(ui(R.string.nb_update_ready)) },
             text = { Text(ui(R.string.nb_update_installer)) },
             confirmButton = {
-                TextButton(onClick = {
+                NbTextButton(onClick = {
                     if (context.packageManager.canRequestPackageInstalls()) install(now.apk)
                     else try {
                         permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -220,7 +219,7 @@ private fun UpdateOverlay(updates: NickBarUpdateModel, modifier: Modifier) {
                     }
                 }) { Text(ui(R.string.nb_update_install)) }
             },
-            dismissButton = { TextButton(onClick = updates::dismiss) { Text(ui(R.string.nb_update_later)) } },
+            dismissButton = { NbTextButton(onClick = updates::dismiss) { Text(ui(R.string.nb_update_later)) } },
             containerColor = PanelHi,
         )
         else -> Unit

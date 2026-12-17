@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -25,9 +27,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -110,7 +110,7 @@ private fun ColumnScope.QueueContents(vm: PlayerViewModel, add: () -> Unit, onCl
     BackHandler(enabled = selecting, onBack = ::doneSelecting)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(start = 4.dp)) {
-            Text(ui(R.string.nb_fila_de_reproducao), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(ui(R.string.nb_fila_de_reproducao), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             val summary = when {
                 selecting -> ui(R.string.nb_queue_selected, selected.size)
                 current in queue.indices -> ui(R.string.nb_queue_position, current + 1, queue.size)
@@ -119,10 +119,11 @@ private fun ColumnScope.QueueContents(vm: PlayerViewModel, add: () -> Unit, onCl
             Text(summary, color = TextDim, fontSize = 12.sp)
         }
         if (selecting) {
-            TextButton(enabled = selected.isNotEmpty(), onClick = {
+            NbTextButton(enabled = selected.isNotEmpty(), onClick = {
                 selected.sortedDescending().forEach(vm::removeFromQueue)
                 doneSelecting()
             }) { Text(ui(R.string.nb_remover)) }
+            Spacer(Modifier.width(8.dp))
             QueueIcon(Ico.CLOSE, ui(R.string.nb_cancelar), ::doneSelecting)
         } else {
             QueueIcon(Ico.PLUS, ui(R.string.nb_adicionar_a_fila), add)
@@ -166,8 +167,7 @@ private fun ColumnScope.QueueContents(vm: PlayerViewModel, add: () -> Unit, onCl
                     .padding(start = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (selecting) Checkbox(checked = index in selected, onCheckedChange = null,
-                    modifier = Modifier.padding(end = 8.dp))
+                if (selecting) TrackSelectionIndicator(index in selected)
                 Cover(track, 48.dp, cornerRadius = 10.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 9.dp, vertical = 6.dp)) {
                     Text(track.title, color = tint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
@@ -243,12 +243,12 @@ private fun ColumnScope.QueuePicker(library: List<Track>, onBack: () -> Unit, on
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         QueueIcon(Ico.BACK, ui(R.string.nb_voltar), onBack)
         Text(ui(R.string.nb_adicionar_a_fila), modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-        TextButton(enabled = selected.isNotEmpty(), onClick = {
+        NbTextButton(enabled = selected.isNotEmpty(), onClick = {
             val byId = library.associateBy(Track::id)
             onAdd(selected.mapNotNull(byId::get))
         }) { Text(ui(R.string.nb_queue_add_selected, selected.size)) }
     }
-    OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    NbField(query, { query = it }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         singleLine = true, label = { Text(ui(R.string.nb_buscar)) })
     if (visible.isEmpty()) Hint(ui(R.string.nb_nada_encontrado))
     LazyColumn(Modifier.weight(1f)) {

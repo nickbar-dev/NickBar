@@ -286,7 +286,7 @@ fun IconBtn(
     modifier: Modifier = Modifier,
     tint: Color = TextMain,
     iconSize: Dp = 24.dp,
-    boxSize: Dp = 44.dp,
+    boxSize: Dp = NickDesign.touch,
 ) {
     Box(
         modifier.size(boxSize).clip(CircleShape).clickable(onClick = onClick),

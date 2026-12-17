@@ -28,8 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -143,18 +141,18 @@ fun LyricsScreen(
         NickBarDialog(
             onDismissRequest = { editing = false },
             title = { Text(ui(R.string.nb_letra_manual)) },
-            text = { Column(Modifier.imePadding()) {
+            text = { Column(Modifier.imePadding().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(ui(R.string.nb_cole_ou_escreva_sua_letra_aceita_lrc_enhanced_lrc_lyricsfile_e_ttml), color = TextDim, fontSize = 13.sp)
-                TextButton(onClick = { importId = track.id; picker.launch(arrayOf("*/*")) }) { Text(ui(R.string.nb_import_lrc)) }
-                OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth().height(220.dp), label = { Text(ui(R.string.nb_letra)) })
-                TextButton(onClick = { LyricsRepository.saveManual(context, track, ""); editing = false; retry++ }) { Text(ui(R.string.nb_remover_letra_manual)) }
+                NbTextButton(onClick = { importId = track.id; picker.launch(arrayOf("*/*")) }) { Text(ui(R.string.nb_import_lrc)) }
+                NbField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth().height(220.dp), label = { Text(ui(R.string.nb_letra)) })
+                NbTextButton(onClick = { LyricsRepository.saveManual(context, track, ""); editing = false; retry++ }) { Text(ui(R.string.nb_remover_letra_manual)) }
             } },
-            confirmButton = { TextButton(enabled = draft.isNotBlank(), onClick = {
+            confirmButton = { NbTextButton(enabled = draft.isNotBlank(), onClick = {
                 LyricsRepository.saveManual(context, track, draft)
                 editing = false
                 retry++
             }) { Text(ui(R.string.nb_salvar)) } },
-            dismissButton = { TextButton(onClick = { editing = false }) { Text(ui(R.string.nb_cancelar)) } }
+            dismissButton = { NbTextButton(onClick = { editing = false }) { Text(ui(R.string.nb_cancelar)) } }
         )
     }
 
@@ -243,17 +241,17 @@ fun LyricsScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.align(Alignment.Center),
                         )
-                        TextButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart)) {
+                        NbTextButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart)) {
                             Text(ui(R.string.nb_voltar_back), color = TextMain, fontSize = 15.sp)
                         }
                     }
                     if (track != null) {
                         Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            TextButton(
+                            NbTextButton(
                                 onClick = {
                                     revealControls()
                                     offsetMs = (offsetMs - 100L).coerceIn(-30_000L, 30_000L)
@@ -262,10 +260,12 @@ fun LyricsScreen(
                             ) { Text("−0,1s", color = Accent) }
                             Text(
                                 "${if (offsetMs >= 0) "+" else ""}${offsetMs / 1000.0}s",
-                                color = TextDim,
-                                fontSize = 11.sp,
+                                color = TextMain,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
                             )
-                            TextButton(
+                            NbTextButton(
                                 onClick = {
                                     revealControls()
                                     offsetMs = (offsetMs + 100L).coerceIn(-30_000L, 30_000L)
@@ -274,9 +274,9 @@ fun LyricsScreen(
                             ) { Text("+0,1s", color = Accent) }
                         }
 
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            TextButton(onClick = { google() }) { Text(ui(R.string.nb_pesquisar_no_google), color = Accent) }
-                            TextButton(onClick = { editLyrics() }) { Text(ui(R.string.nb_editar_letra), color = Accent) }
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            NbTextButton(onClick = { google() }, modifier = Modifier.weight(1f)) { Text(ui(R.string.nb_pesquisar_no_google), color = Accent, textAlign = TextAlign.Center) }
+                            NbTextButton(onClick = { editLyrics() }, modifier = Modifier.weight(1f)) { Text(ui(R.string.nb_editar_letra), color = Accent, textAlign = TextAlign.Center) }
                         }
                     }
                 }
@@ -312,8 +312,8 @@ fun LyricsScreen(
                         color = TextDim,
                         fontSize = 13.sp,
                     )
-                    OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text(ui(R.string.nb_artista_e_titulo)) }, singleLine = true)
-                    TextButton(onClick = { google() }) { Text(ui(R.string.nb_pesquisar_no_google), color = Accent) }
+                    NbField(value = query, onValueChange = { query = it }, label = { Text(ui(R.string.nb_artista_e_titulo)) }, singleLine = true)
+                    NbTextButton(onClick = { google() }) { Text(ui(R.string.nb_pesquisar_no_google), color = Accent) }
                 }
             } else {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

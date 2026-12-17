@@ -60,14 +60,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -218,7 +214,7 @@ private fun StoryColorDialog(current: Int?, onClose: () -> Unit, onColor: (Int) 
         listOf(DEFAULT_STORY_COLOR, 0xFF6F3BB3.toInt(), 0xFF24625A.toInt(), 0xFF234C93.toInt(),
             0xFF952F50.toInt(), 0xFFC6863C.toInt(), 0xFFF1E9DE.toInt(), 0xFF121216.toInt())
     }
-    AlertDialog(
+    NickBarDialog(
         onDismissRequest = onClose,
         title = { Text(ui(R.string.nb_story_background_color)) },
         text = {
@@ -238,7 +234,7 @@ private fun StoryColorDialog(current: Int?, onClose: () -> Unit, onColor: (Int) 
                         }
                     }
                 }
-                OutlinedTextField(
+                NbField(
                     value = hex,
                     onValueChange = { input ->
                         val value = input.trim().removePrefix("#").uppercase(Locale.ROOT)
@@ -252,8 +248,8 @@ private fun StoryColorDialog(current: Int?, onClose: () -> Unit, onColor: (Int) 
                 )
             }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(ui(R.string.nb_cancelar)) } },
-        confirmButton = { FilledTonalButton(enabled = selected != null,
+        dismissButton = { NbTextButton(onClick = onClose) { Text(ui(R.string.nb_cancelar)) } },
+        confirmButton = { NbTonalButton(enabled = selected != null,
             onClick = { selected?.let(onColor) }) { Text(ui(R.string.nb_story_done_text)) } },
     )
 }
@@ -503,7 +499,7 @@ private fun StoryTextEditor(artwork: StoryTextLayer, onChange: (StoryTextLayer) 
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StoryTextSizeSlider(artwork.size) { onChange(artwork.copy(size = it)) }
-            OutlinedTextField(
+            NbField(
                 value = artwork.text,
                 onValueChange = { onChange(artwork.copy(text = it.take(280))) },
                 modifier = Modifier.weight(1f).focusRequester(focus),
@@ -783,23 +779,23 @@ internal fun OfficialStoryEditor(
         )
     }
     if (choosingImage) {
-        AlertDialog(
+        NickBarDialog(
             onDismissRequest = { choosingImage = false },
             title = { Text(ui(R.string.nb_story_image)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilledTonalButton(onClick = {
+                    NbTonalButton(onClick = {
                         choosingImage = false
                         openCamera()
                     }, modifier = Modifier.fillMaxWidth()) { Text(ui(R.string.nb_story_camera)) }
-                    TextButton(onClick = {
+                    NbTextButton(onClick = {
                         choosingImage = false
                         stickerPicker.launch("image/*")
                     }, modifier = Modifier.fillMaxWidth()) { Text(ui(R.string.nb_story_gallery)) }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { choosingImage = false }) { Text(ui(R.string.nb_cancelar)) }
+                NbTextButton(onClick = { choosingImage = false }) { Text(ui(R.string.nb_cancelar)) }
             },
         )
     }
@@ -817,7 +813,7 @@ internal fun OfficialStoryEditor(
                     title = ui(if (editingText != null) R.string.nb_story_tool_text else R.string.nb_story_editor),
                 )
                 if (editingText != null) {
-                    FilledTonalButton(onClick = {
+                    NbTonalButton(onClick = {
                         editSticker = false
                         update { old ->
                             if (newText) {
@@ -925,7 +921,7 @@ internal fun OfficialStoryEditor(
                         }
                     }
                     audio?.let {
-                        TextButton(onClick = { audioPicker.launch(arrayOf("audio/*")) },
+                        NbTextButton(onClick = { audioPicker.launch(arrayOf("audio/*")) },
                             enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                             Text(ui(R.string.nb_story_audio_change, it.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -947,10 +943,10 @@ internal fun OfficialStoryEditor(
                                 FilterChip(selected = editSticker, onClick = { editSticker = true }, enabled = !busy,
                                     label = { Text(ui(R.string.nb_story_move_image)) })
                             }
-                            if (card.background != null || card.backgroundColor != null) TextButton(
+                            if (card.background != null || card.backgroundColor != null) NbTextButton(
                                 onClick = { update { it.copy(background = null, backgroundColor = null) } }, enabled = !busy,
                             ) { Text(ui(R.string.nb_story_clear_background)) }
-                            if (card.sticker != null) TextButton(onClick = {
+                            if (card.sticker != null) NbTextButton(onClick = {
                                 editSticker = false
                                 update { it.copy(sticker = null, stickerAngle = 0f) }
                             }, enabled = !busy) { Text(ui(R.string.nb_story_clear_image)) }
@@ -964,10 +960,10 @@ internal fun OfficialStoryEditor(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { save(StorySave.DRAFT) }, enabled = ready && !busy, modifier = Modifier.weight(1f)) {
+                        NbTextButton(onClick = { save(StorySave.DRAFT) }, enabled = ready && !busy, modifier = Modifier.weight(1f)) {
                             Text(ui(R.string.nb_story_save_draft), textAlign = TextAlign.Center)
                         }
-                        FilledTonalButton(
+                        NbTonalButton(
                             onClick = { save(StorySave.PUBLISH) },
                             enabled = ready && !busy && activeStories < limit && card.ready,
                             modifier = Modifier.weight(1f),

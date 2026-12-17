@@ -6,6 +6,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.BitmapLoader
@@ -35,6 +37,13 @@ class PlaybackService : MediaSessionService() {
     }
 
     private var session: MediaSession? = null
+    private val presenceHandler = Handler(Looper.getMainLooper())
+    private val presenceHeartbeat = object : Runnable {
+        override fun run() {
+            session?.player?.let(::pushPresence)
+            presenceHandler.postDelayed(this, 10_000L)
+        }
+    }
     private val presenceListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             if (events.containsAny(
@@ -68,6 +77,7 @@ class PlaybackService : MediaSessionService() {
         ).filter { it.isNotBlank() }.joinToString(" | ")   // ex.: FLAC | 44100Hz | 943 kbps
 
         DiscordPresence.update(
+            p.currentMediaItem?.mediaId.orEmpty(),
             md.title?.toString(), md.artist?.toString(), md.albumTitle?.toString(),
             p.currentPosition, dur, p.playbackParameters.speed, audioInfo,
         )
@@ -102,6 +112,7 @@ class PlaybackService : MediaSessionService() {
             .build()
         activeService = this
         session?.player?.let(::pushPresence)
+        presenceHandler.postDelayed(presenceHeartbeat, 10_000L)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -116,6 +127,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        presenceHandler.removeCallbacks(presenceHeartbeat)
         if (activeService === this) activeService = null
         PlayerHolder.player(this).removeListener(presenceListener)
         DiscordPresence.clear()

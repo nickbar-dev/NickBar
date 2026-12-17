@@ -5,8 +5,23 @@
   <string name="nb_reproducao">Reprodução</string>
   <string name="nb_crossfade_replaygain_e_temporizador_de_sono">Crossfade, ReplayGain e temporizador de sono</string>
   <string name="nb_visualizador">Visualizador</string>
+  <string name="nb_visualizer_fullscreen">Visualizador em tela cheia</string>
+  <string name="nb_visualizer_artwork">Capa como fundo</string>
+  <string name="nb_visualizer_artwork_help">Mostra a capa da música atrás dos gráficos em tela cheia.</string>
+  <string name="nb_visualizer_back_player">Voltar ao player</string>
+  <string name="nb_visualizer_prev">Música anterior</string>
+  <string name="nb_visualizer_next">Próxima música</string>
+  <string name="nb_visualizer_pause">Pausar</string>
+  <string name="nb_visualizer_play">Reproduzir</string>
+  <string name="nb_visualizer_full_linear">Linear</string>
   <string name="nb_barras_espectrograma_e_escala">Barras, espectrograma e escala</string>
   <string name="nb_aparencia">Aparência</string>
+  <string name="nb_theme_custom_color">Cor personalizada</string>
+  <string name="nb_theme_custom_help">Escolha a tonalidade, a saturação e a luminosidade. Aplique para usar a cor em todo o NickBar.</string>
+  <string name="nb_theme_color_area">Área de saturação e luminosidade</string>
+  <string name="nb_theme_hue">Tonalidade</string>
+  <string name="nb_theme_contrast_help">Para manter os controles legíveis, o destaque pode ser clareado automaticamente.</string>
+  <string name="nb_theme_reset_purple">Roxo original</string>
   <string name="nb_cores_wallpaper_e_opacidade">Cores, wallpaper e opacidade</string>
   <string name="nb_importar_e_exportar_os_dados_do_nickbar">Importar e exportar os dados do NickBar</string>
   <string name="nb_configuracoes">Configurações</string>
@@ -296,4 +311,11 @@
     <string name="nb_settings_import_help">Toque em Importar backup e escolha um JSON do NickBar. As playlists são mescladas com as que você já tem.</string>
     <string name="nb_settings_replaygain_help">Usa as etiquetas ReplayGain dos arquivos para reduzir diferenças de volume entre faixas ou entre álbuns.</string>
     <string name="nb_settings_timer_help">Pausa a reprodução após o tempo escolhido ou ao terminar a faixa atual.</string>
+  <string name="nb_tag_alternative">Gravação alternativa (selecionar arquivo)</string>
+  <string name="nb_tag_alternative_hint">Se a gravação normal falhar, selecione o próprio arquivo original pelo seletor do Android. A edição continua protegida por cópia de segurança.</string>
+  <string name="nb_tag_selection_mismatch">O arquivo escolhido não corresponde à música original.</string>
+  <string name="nb_tag_stage_read">Não foi possível ler o arquivo ou preparar a cópia temporária.</string>
+  <string name="nb_tag_stage_metadata">O formato ou as etiquetas existentes não puderam ser editados.</string>
+  <string name="nb_tag_stage_verify">As etiquetas não passaram na verificação. O original foi preservado.</string>
+  <string name="nb_tag_stage_write">Não foi possível gravar pelo provedor de arquivos. Confira a permissão ou tente a gravação alternativa.</string>
 </resources>

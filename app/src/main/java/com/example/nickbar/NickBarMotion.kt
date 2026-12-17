@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,9 +52,9 @@ internal fun NickBarDialog(
     text: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
-    containerColor: Color = AlertDialogDefaults.containerColor,
-    titleContentColor: Color = AlertDialogDefaults.titleContentColor,
-    textContentColor: Color = AlertDialogDefaults.textContentColor,
+    containerColor: Color = Panel,
+    titleContentColor: Color = TextMain,
+    textContentColor: Color = TextMain,
 ) {
     var appeared by remember { mutableStateOf(false) }
     val transition = updateTransition(appeared, label = "Dialog entrance")
@@ -85,6 +84,7 @@ internal fun NickBarDialog(
         text = text,
         confirmButton = confirmButton,
         dismissButton = dismissButton,
+        shape = NickDesign.dialog,
         containerColor = containerColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,

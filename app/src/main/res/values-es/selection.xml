@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_selection_select_all">Seleccionar todo</string>
+    <string name="nb_selection_clear_all">Deseleccionar todo</string>
+    <string name="nb_selection_add">Añadir a playlist</string>
+    <string name="nb_selection_share">Compartir</string>
+    <string name="nb_selection_share_unavailable">No se pudieron compartir los archivos seleccionados.</string>
+</resources>

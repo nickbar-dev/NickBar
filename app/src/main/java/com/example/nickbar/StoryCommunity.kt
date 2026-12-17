@@ -20,14 +20,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -148,7 +143,7 @@ internal fun StoryCatalogScreen(
                     }
                 },
             )
-            OutlinedTextField(
+            NbField(
                 value = query,
                 onValueChange = { query = it.take(96) },
                 label = { Text(ui(R.string.nb_story_search_author)) },
@@ -160,12 +155,12 @@ internal fun StoryCatalogScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (access?.admin == true) item {
-                    OutlinedButton(onClick = onModerate, modifier = Modifier.fillMaxWidth()) {
+                    NbOutlinedButton(onClick = onModerate, modifier = Modifier.fillMaxWidth()) {
                         Text(ui(R.string.nb_story_moderation))
                     }
                 }
                 if (catalog.mode != "off" && !RankingAccount.signedIn && RankingAccount.configured) item {
-                    OutlinedButton(onClick = { RankingAccount.beginSignIn(context) },
+                    NbOutlinedButton(onClick = { RankingAccount.beginSignIn(context) },
                         enabled = !RankingAccount.signingIn, modifier = Modifier.fillMaxWidth()) {
                         Text(ui(R.string.nb_story_discord_signin))
                     }
@@ -173,7 +168,7 @@ internal fun StoryCatalogScreen(
                 }
                 if (catalog.failed) item {
                     Text(ui(R.string.nb_story_load_error), color = TextMain)
-                    TextButton(onClick = onRetry) { Text(ui(R.string.nb_story_likes_retry)) }
+                    NbTextButton(onClick = onRetry) { Text(ui(R.string.nb_story_likes_retry)) }
                 }
                 if (catalog.loading) item { Text(ui(R.string.nb_story_catalog_loading), color = TextDim) }
 
@@ -254,7 +249,7 @@ internal fun StoryReportDialog(id: String, onClose: () -> Unit, onReported: () -
     var sending by remember(id) { mutableStateOf(false) }
     var failed by remember(id) { mutableStateOf(false) }
     var sent by remember(id) { mutableStateOf(false) }
-    AlertDialog(
+    NickBarDialog(
         onDismissRequest = { if (!sending) onClose() },
         title = { Text(ui(R.string.nb_story_report)) },
         text = {
@@ -275,13 +270,13 @@ internal fun StoryReportDialog(id: String, onClose: () -> Unit, onReported: () -
             }
         },
         dismissButton = {
-            TextButton(onClick = onClose, enabled = !sending) {
+            NbTextButton(onClick = onClose, enabled = !sending) {
                 Text(ui(if (sent) R.string.nb_fechar else R.string.nb_cancelar))
             }
         },
         confirmButton = {
-            if (!sent) FilledTonalButton(enabled = selected != null && !sending, onClick = {
-                val reason = selected ?: return@FilledTonalButton
+            if (!sent) NbTonalButton(enabled = selected != null && !sending, onClick = {
+                val reason = selected ?: return@NbTonalButton
                 sending = true
                 failed = false
                 scope.launch {
@@ -324,7 +319,7 @@ internal fun StoryModerationDialog(revision: Int, onClose: () -> Unit, onReview:
             loading = false
         }
     }
-    AlertDialog(
+    NickBarDialog(
         onDismissRequest = { if (pending == null) onClose() },
         title = { Text(ui(R.string.nb_story_moderation)) },
         text = {
@@ -338,7 +333,7 @@ internal fun StoryModerationDialog(revision: Int, onClose: () -> Unit, onReview:
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(story.author, fontWeight = FontWeight.Bold)
                         reasons.forEach { report -> Text(ui(R.string.nb_story_report_count, ui(report.reason.title), report.count)) }
-                        FilledTonalButton(enabled = pending == null, onClick = {
+                        NbTonalButton(enabled = pending == null, onClick = {
                             pending = story.id
                             actionFailed = false
                             scope.launch {
@@ -355,7 +350,7 @@ internal fun StoryModerationDialog(revision: Int, onClose: () -> Unit, onReview:
                                 }
                             }
                         }, modifier = Modifier.fillMaxWidth()) { Text(ui(R.string.nb_story_review)) }
-                        TextButton(enabled = pending == null, onClick = {
+                        NbTextButton(enabled = pending == null, onClick = {
                             pending = story.id
                             actionFailed = false
                             scope.launch {
@@ -377,10 +372,10 @@ internal fun StoryModerationDialog(revision: Int, onClose: () -> Unit, onReview:
             }
         },
         dismissButton = {
-            TextButton(enabled = !loading && pending == null, onClick = { attempt++ }) {
+            NbTextButton(enabled = !loading && pending == null, onClick = { attempt++ }) {
                 Text(ui(R.string.nb_story_refresh))
             }
         },
-        confirmButton = { TextButton(enabled = pending == null, onClick = onClose) { Text(ui(R.string.nb_fechar)) } },
+        confirmButton = { NbTextButton(enabled = pending == null, onClick = onClose) { Text(ui(R.string.nb_fechar)) } },
     )
 }

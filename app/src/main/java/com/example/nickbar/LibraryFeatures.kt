@@ -22,14 +22,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,10 +62,10 @@ private fun sortDirection(descending: Boolean) = if (descending) "Z–A" else "A
 @Composable
 internal fun LibrarySortButton(vm: PlayerViewModel) {
     var open by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(
+    NbOutlinedButton(
         onClick = { open = true },
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = NickDesign.control,
         border = BorderStroke(1.dp, Accent.copy(alpha = 0.42f)),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Panel, contentColor = TextMain),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -112,12 +110,12 @@ private fun LibrarySortDialog(vm: PlayerViewModel, close: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            NbTextButton(onClick = {
                 vm.setLibrarySort(mode, descending)
                 close()
             }) { Text(ui(R.string.nb_aplicar), color = Accent) }
         },
-        dismissButton = { TextButton(onClick = close) { Text(ui(R.string.nb_cancelar), color = TextMain) } },
+        dismissButton = { NbTextButton(onClick = close) { Text(ui(R.string.nb_cancelar), color = TextMain) } },
         containerColor = PanelHi,
     )
 }
@@ -147,10 +145,10 @@ internal fun DuplicateCheckConfirmation(onVerify: () -> Unit, onClose: () -> Uni
         title = { Text(ui(R.string.nb_duplicates)) },
         text = { Text(ui(R.string.nb_duplicates_confirm), color = TextMain) },
         confirmButton = {
-            TextButton(onClick = onVerify) { Text(ui(R.string.nb_duplicates_verify), color = Accent) }
+            NbTextButton(onClick = onVerify) { Text(ui(R.string.nb_duplicates_verify), color = Accent) }
         },
         dismissButton = {
-            TextButton(onClick = onClose) { Text(ui(R.string.nb_cancelar), color = TextMain) }
+            NbTextButton(onClick = onClose) { Text(ui(R.string.nb_cancelar), color = TextMain) }
         },
         containerColor = PanelHi,
     )
@@ -223,7 +221,7 @@ internal fun DuplicatesDialog(vm: PlayerViewModel, close: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = back) {
+            NbTextButton(onClick = back) {
                 Text(ui(if (group != null) R.string.nb_voltar else R.string.nb_fechar), color = Accent)
             }
         },
@@ -246,7 +244,7 @@ private fun DuplicateScanStatus(message: String, loading: Boolean = false) {
 @Composable
 private fun DuplicateGroupRow(tracks: List<Track>, onOpen: () -> Unit) {
     val first = tracks.first()
-    Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Panel) {
+    Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = NickDesign.card, color = Panel) {
         Row(
             Modifier.padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -265,7 +263,7 @@ private fun DuplicateGroupRow(tracks: List<Track>, onOpen: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DuplicateFileCard(track: Track, onPlay: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = Panel) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = NickDesign.card, color = Panel) {
         Column(
             Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -337,18 +335,18 @@ internal fun SegmentLoopDialog(vm: PlayerViewModel, close: () -> Unit) {
                 val start = loop?.start?.let(::fmtTime) ?: "—"
                 val end = loop?.end?.let(::fmtTime) ?: "—"
                 Text("A  $start     B  $end", color = Accent)
-                TextButton(onClick = { playback.setLoopStart(); error = false }) {
+                NbTextButton(onClick = { playback.setLoopStart(); error = false }) {
                     Text(ui(R.string.nb_loop_start, fmtTime(vm.positionMs)))
                 }
-                TextButton(enabled = loop != null, onClick = { error = !playback.setLoopEnd() }) {
+                NbTextButton(enabled = loop != null, onClick = { error = !playback.setLoopEnd() }) {
                     Text(ui(R.string.nb_loop_end, fmtTime(vm.positionMs)))
                 }
                 if (error) Text(ui(R.string.nb_loop_invalid))
             }
         },
-        confirmButton = { TextButton(onClick = close) { Text(ui(R.string.nb_concluir)) } },
+        confirmButton = { NbTextButton(onClick = close) { Text(ui(R.string.nb_concluir)) } },
         dismissButton = {
-            if (loop != null) TextButton(onClick = { playback.clearLoop(); error = false }) {
+            if (loop != null) NbTextButton(onClick = { playback.clearLoop(); error = false }) {
                 Text(ui(R.string.nb_loop_clear))
             }
         },

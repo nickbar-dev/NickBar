@@ -19,25 +19,20 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -300,7 +295,7 @@ internal fun DiscoverScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(
+                NbField(
                     value = query,
                     onValueChange = { value ->
                         if (soundCloud) soundCloudQuery = value.take(120) else audiusQuery = value.take(120)
@@ -309,7 +304,7 @@ internal fun DiscoverScreen(
                     placeholder = { Text(ui(R.string.nb_discover_query)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = NickDesign.control,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { search() }),
                     trailingIcon = {
@@ -322,7 +317,7 @@ internal fun DiscoverScreen(
                     IconBtn(Ico.FILTER, { filtersOpen = true },
                         tint = if (downloadableOnly) Accent else TextDim,
                         modifier = Modifier.semantics { contentDescription = filterLabel })
-                    DropdownMenu(expanded = filtersOpen, onDismissRequest = { filtersOpen = false }) {
+                    NickBarMenu(expanded = filtersOpen, onDismissRequest = { filtersOpen = false }) {
                         DropdownMenuItem(
                             text = { Text(ui(R.string.nb_discover_download_filter)) },
                             leadingIcon = { Checkbox(checked = downloadableOnly, onCheckedChange = null) },
@@ -359,6 +354,7 @@ internal fun DiscoverScreen(
             }
         }
 
+        val entrance = rememberLibraryEntrance(if (showDownloads) downloads.isNotEmpty() else shown.isNotEmpty())
         val listState = if (showDownloads) downloadsScroll else resultsScroll
         Row(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
@@ -374,7 +370,7 @@ internal fun DiscoverScreen(
                             val percent = progress
                             if (percent == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Accent)
                             else LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth(), color = Accent)
-                            TextButton(onClick = { downloadJob?.cancel() }) {
+                            NbTextButton(onClick = { downloadJob?.cancel() }) {
                                 Text(ui(R.string.nb_cancelar), color = Accent)
                             }
                         }
@@ -391,8 +387,8 @@ internal fun DiscoverScreen(
                     if (downloads.isEmpty()) {
                         item(key = "downloads-empty") { Text(ui(R.string.nb_discover_downloads_empty), color = TextDim) }
                     }
-                    items(downloads, key = { "local-${it.id}" }) { track ->
-                        DiscoverCard {
+                    itemsIndexed(downloads, key = { _, track -> "local-${track.id}" }) { index, track ->
+                        DiscoverCard(Modifier.libraryEntrance(entrance, index)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Cover(track, 56.dp)
                                 Column(Modifier.weight(1f)) {
@@ -417,11 +413,12 @@ internal fun DiscoverScreen(
                             Text(ui(message), color = TextDim)
                         }
                     }
-                    items(shown, key = CatalogTrack::id) { item ->
+                    itemsIndexed(shown, key = { _, item -> item.id }) { index, item ->
                         val saved = if (soundCloud) null else downloads.firstOrNull {
                             it.fileName.substringBeforeLast('.').endsWith(" [${item.id}]")
                         }
                         CatalogTrackCard(
+                            modifier = Modifier.libraryEntrance(entrance, index),
                             track = item,
                             soundCloud = soundCloud,
                             sourceOnly = soundCloudLinks,
@@ -454,7 +451,7 @@ internal fun DiscoverScreen(
                         }
                     } else if (catalog.nextOffset != null || catalog.nextCursor != null) {
                         item(key = "search-more") {
-                            TextButton(onClick = { search(more = true) }) {
+                            NbTextButton(onClick = { search(more = true) }) {
                                 Text(ui(R.string.nb_discover_load_more), color = Accent)
                             }
                         }
@@ -487,9 +484,9 @@ private fun DiscoverChip(label: String, selected: Boolean, onClick: () -> Unit) 
 }
 
 @Composable
-private fun DiscoverCard(content: @Composable () -> Unit) {
+private fun DiscoverCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
         color = Panel, border = BorderStroke(1.dp, PanelHi),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -510,6 +507,7 @@ private fun DiscoverTrackTitle(title: String, artist: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CatalogTrackCard(
+    modifier: Modifier = Modifier,
     track: CatalogTrack,
     soundCloud: Boolean,
     sourceOnly: Boolean,
@@ -521,7 +519,7 @@ private fun CatalogTrackCard(
     onDownload: () -> Unit,
     onSource: () -> Unit,
 ) {
-    DiscoverCard {
+    DiscoverCard(modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Cover(null, 64.dp, artwork = track.artwork)
             Column(Modifier.weight(1f)) {
@@ -552,11 +550,11 @@ private fun CatalogTrackCard(
 
 @Composable
 private fun DiscoverListenButton(onClick: () -> Unit, enabled: Boolean = true, opening: Boolean = false) {
-    Button(
+    NbButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.heightIn(min = 48.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF241536)),
+        colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccentColor),
     ) {
         Text(ui(if (opening) R.string.nb_discover_buffering else R.string.nb_discover_listen))
     }
@@ -568,7 +566,7 @@ private fun DiscoverOutlineButton(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    OutlinedButton(
+    NbOutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.heightIn(min = 48.dp),
@@ -581,7 +579,7 @@ private fun DiscoverOutlineButton(
 
 @Composable
 internal fun SoundCloudLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier) { SoundCloudLogo() }
+    NbTextButton(onClick = onClick, modifier = modifier) { SoundCloudLogo() }
 }
 
 @Composable

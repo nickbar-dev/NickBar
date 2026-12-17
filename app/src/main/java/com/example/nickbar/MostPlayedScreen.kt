@@ -32,10 +32,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -69,6 +67,7 @@ private const val COMMUNITY_RANKING_URL = "https://nickbar-dev.github.io/ranking
 internal fun MostPlayedScreen(vm: PlayerViewModel, onBack: () -> Unit, onAdd: (Track) -> Unit) {
     val context = LocalContext.current
     val ranking = vm.mostPlayed
+    val entrance = rememberLibraryEntrance(ranking.isNotEmpty())
     val tracks = remember(ranking) { ranking.map(PlayedTrack::track) }
     val leaderPlays = ranking.firstOrNull()?.plays ?: 1L
     Column(Modifier.fillMaxSize()) {
@@ -82,10 +81,10 @@ internal fun MostPlayedScreen(vm: PlayerViewModel, onBack: () -> Unit, onAdd: (T
                 Text(ui(R.string.nb_1_s_musicas, tracks.size), color = TextDim, fontSize = 12.sp)
             }
             if (tracks.isNotEmpty()) {
-                TextButton(onClick = { vm.playFrom(tracks, tracks.first()) }) { Text(ui(R.string.nb_tocar_tudo), color = Accent) }
+                NbTextButton(onClick = { vm.playFrom(tracks, tracks.first()) }) { Text(ui(R.string.nb_tocar_tudo), color = Accent) }
             }
         }
-        OutlinedButton(
+        NbOutlinedButton(
             modifier = Modifier.align(Alignment.CenterHorizontally)
                 .widthIn(max = 580.dp).fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 4.dp).heightIn(min = 48.dp),
@@ -106,7 +105,7 @@ internal fun MostPlayedScreen(vm: PlayerViewModel, onBack: () -> Unit, onAdd: (T
             LazyColumn(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 item(key = "podium") {
                     Row(
-                        Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        Modifier.libraryEntrance(entrance, 0).widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.Bottom,
                     ) {
@@ -119,7 +118,7 @@ internal fun MostPlayedScreen(vm: PlayerViewModel, onBack: () -> Unit, onAdd: (T
                     }
                 }
                 itemsIndexed(ranking.drop(3), key = { _, entry -> entry.track.id }) { index, entry ->
-                    Column(Modifier.widthIn(max = 660.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
+                    Column(Modifier.libraryEntrance(entrance, index + 1).widthIn(max = 660.dp).fillMaxWidth().padding(horizontal = 12.dp)) {
                         HorizontalDivider(color = PanelHi)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(

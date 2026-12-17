@@ -16,15 +16,15 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val WAVEFORM_BINS = 224
-private val cachedStoryWaveforms = LruCache<StoryLocalAudio, FloatArray>(8)
+private val cachedStoryWaveforms = LruCache<Pair<StoryLocalAudio, Int>, FloatArray>(8)
 
-internal suspend fun readStoryWaveform(context: Context, track: StoryLocalAudio): FloatArray? {
-    val key = track.copy(startMs = 0, durationMs = 15_000)
+internal suspend fun readStoryWaveform(context: Context, track: StoryLocalAudio, binCount: Int = WAVEFORM_BINS): FloatArray? {
+    val key = track.copy(startMs = 0, durationMs = 15_000) to binCount
     cachedStoryWaveforms.get(key)?.let { return it }
     return withTimeoutOrNull(30_000L) {
         withContext(Dispatchers.IO) {
             try {
-                decodeStoryWaveform(context, track)?.also { cachedStoryWaveforms.put(key, it) }
+                decodeStoryWaveform(context, track, binCount)?.also { cachedStoryWaveforms.put(key, it) }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -34,7 +34,8 @@ internal suspend fun readStoryWaveform(context: Context, track: StoryLocalAudio)
     }
 }
 
-private suspend fun decodeStoryWaveform(context: Context, track: StoryLocalAudio): FloatArray? {
+internal suspend fun decodeStoryWaveform(context: Context, track: StoryLocalAudio, binCount: Int,
+    onFrame: ((Double, Float, Int) -> Unit)? = null): FloatArray? {
     val extractor = MediaExtractor()
     try {
         extractor.setDataSource(context, track.uri, null)
@@ -49,7 +50,7 @@ private suspend fun decodeStoryWaveform(context: Context, track: StoryLocalAudio
         try {
             codec.configure(format, null, null, 0)
             codec.start()
-            val bins = FloatArray(WAVEFORM_BINS)
+            val bins = FloatArray(binCount)
             val info = MediaCodec.BufferInfo()
             var sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var channelCount = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
@@ -99,6 +100,7 @@ private suspend fun decodeStoryWaveform(context: Context, track: StoryLocalAudio
                                 val timeUs = startUs + frame * (1_000_000.0 / sampleRate)
                                 val bin = (timeUs / totalUs * bins.size).toInt().coerceIn(bins.indices)
                                 val position = info.offset + frame * frameBytes
+                                var mono = 0f
                                 for (channel in 0 until channelCount) {
                                     val offset = position + channel * bytesPerSample
                                     val sample = when (encoding) {
@@ -113,8 +115,12 @@ private suspend fun decodeStoryWaveform(context: Context, track: StoryLocalAudio
                                         AudioFormat.ENCODING_PCM_8BIT -> ((buffer.get(offset).toInt() and 255) - 128) / 128f
                                         else -> buffer.getShort(offset) / 32768f
                                     }
-                                    if (sample.isFinite()) bins[bin] = maxOf(bins[bin], abs(sample).coerceAtMost(1f))
+                                    if (sample.isFinite()) {
+                                        bins[bin] = maxOf(bins[bin], abs(sample).coerceAtMost(1f))
+                                        mono += sample.coerceIn(-1f, 1f)
+                                    }
                                 }
+                                onFrame?.invoke(timeUs, mono / channelCount, sampleRate / 4)
                             }
                             hasFrames = true
                         }

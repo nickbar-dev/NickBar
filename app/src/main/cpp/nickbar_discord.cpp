@@ -35,6 +35,14 @@ Java_com_example_nickbar_DiscordPresence_nativeInit(JNIEnv *, jobject, jlong app
 }
 
 JNIEXPORT void JNICALL
+Java_com_example_nickbar_DiscordPresence_nativeReset(JNIEnv *, jobject) {
+    g_updateId = 0;
+    g_updateResult = -1;
+    g_client.reset();
+    __android_log_print(ANDROID_LOG_WARN, TAG, "cliente Discord reinicializado");
+}
+
+JNIEXPORT void JNICALL
 Java_com_example_nickbar_DiscordPresence_nativeClear(JNIEnv *, jobject) {
     g_updateId = 0;
     if (g_client) {
@@ -58,9 +66,12 @@ JNIEXPORT void JNICALL
 Java_com_example_nickbar_DiscordPresence_nativeUpdate(
         JNIEnv *env, jobject, jlong id, jstring title, jstring state, jlong startSec, jlong endSec,
         jstring imageText, jstring imageUrl, jstring imageSource) {
-    if (!g_client) return;
     g_updateId = id;
     g_updateResult = -1;
+    if (!g_client) {
+        g_updateResult = 2000;
+        return;
+    }
 
     discordpp::Activity activity;
     activity.SetType(discordpp::ActivityTypes::Listening);  // "Ouvindo NickBar"
@@ -77,9 +88,9 @@ Java_com_example_nickbar_DiscordPresence_nativeUpdate(
 
     discordpp::ActivityAssets assets;
     const std::string cover = toStd(env, imageUrl);
-    const std::string source = toStd(env, imageSource);
+    (void)imageSource; // O provedor da imagem não define o destino do clique.
     assets.SetLargeImage(cover.empty() ? "https://nickbar-dev.github.io/images/nickbar-player.png" : cover);
-    assets.SetLargeUrl(source.empty() ? "https://nickbar-dev.github.io/" : source);
+    assets.SetLargeUrl("https://nickbar-dev.github.io/");
 
     const std::string middleText = toStd(env, imageText);
     if (!middleText.empty()) {

@@ -1,6 +1,7 @@
 package com.example.nickbar
 
 import android.app.Activity
+import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,9 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -74,6 +73,12 @@ internal fun TrackTagsDialog(vm: PlayerViewModel, track: Track) {
     val editsAudio = edit.title != track.title || edit.artist != track.artist ||
         edit.album != track.album || edit.genre != track.genre || artwork != null || extraTags.isNotEmpty()
     fun save() = vm.saveTags(track, edit)
+    val alternativePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        awaitingPermission = false
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.data?.let { vm.saveTags(track, edit, it) }
+        }
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         awaitingPermission = false
         if (it.resultCode == Activity.RESULT_OK) save()
@@ -98,15 +103,15 @@ internal fun TrackTagsDialog(vm: PlayerViewModel, track: Track) {
                 } else {
                     Cover(track, 72.dp)
                 }
-                TextButton(onClick = { imagePicker.launch("image/*") }, enabled = enabled) {
+                NbTonalButton(onClick = { imagePicker.launch("image/*") }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
                     Text(ui(R.string.nb_escolher_capa))
                 }
                 if (artwork != null && image == null) Text(ui(R.string.nb_tag_image_unavailable), color = TextDim)
-                OutlinedTextField(title, { title = it }, label = { Text(ui(R.string.nb_titulo)) }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(artist, { artist = it }, label = { Text(ui(R.string.nb_artista)) }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(album, { album = it }, label = { Text(ui(R.string.nb_album)) }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(genre, { genre = it }, label = { Text(ui(R.string.nb_genero)) }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
-                TextButton(enabled = enabled, onClick = {
+                NbField(title, { title = it }, label = { Text(ui(R.string.nb_titulo)) }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
+                NbField(artist, { artist = it }, label = { Text(ui(R.string.nb_artista)) }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
+                NbField(album, { album = it }, label = { Text(ui(R.string.nb_album)) }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
+                NbField(genre, { genre = it }, label = { Text(ui(R.string.nb_genero)) }, singleLine = true, enabled = enabled, modifier = Modifier.fillMaxWidth())
+                NbTextButton(enabled = enabled, onClick = {
                     showExtra = !showExtra
                     if (showExtra) loadExtra = true
                 }) {
@@ -117,7 +122,7 @@ internal fun TrackTagsDialog(vm: PlayerViewModel, track: Track) {
                         Text(ui(if (extraResult == null) R.string.nb_tag_loading_extra else R.string.nb_tag_read_extra_failed), color = TextDim)
                     } else for ((field, original) in extraValues) {
                         val value = extraDraft[field.name] ?: original
-                        OutlinedTextField(
+                        NbField(
                             value = value,
                             onValueChange = { next ->
                                 extraDraft = HashMap(extraDraft).apply { put(field.name, next) }
@@ -142,10 +147,28 @@ internal fun TrackTagsDialog(vm: PlayerViewModel, track: Track) {
                     ), color = TextDim)
                 }
                 vm.tagError?.let { Text(it, color = TextMain) }
+                if (AudioTagWriter.supports(track)) {
+                    Text(ui(R.string.nb_tag_alternative_hint), color = TextDim, fontSize = 12.sp)
+                    NbOutlinedButton(enabled = canSave, modifier = Modifier.fillMaxWidth(), onClick = {
+                        vm.tagError = null
+                        awaitingPermission = true
+                        try {
+                            alternativePicker.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("audio/*", "application/ogg", "application/octet-stream"))
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                            })
+                        } catch (_: Exception) {
+                            awaitingPermission = false
+                            vm.tagError = ui(R.string.nb_tag_no_access)
+                        }
+                    }) { Text(ui(R.string.nb_tag_alternative)) }
+                }
             }
         },
         confirmButton = {
-            TextButton(enabled = canSave, onClick = {
+            NbButton(enabled = canSave, onClick = {
                 vm.tagError = null
                 if (track.uri.authority == MediaStore.AUTHORITY) {
                     try {
@@ -162,7 +185,7 @@ internal fun TrackTagsDialog(vm: PlayerViewModel, track: Track) {
             }
         },
         dismissButton = {
-            TextButton(onClick = close, enabled = !vm.savingTags && !awaitingPermission) { Text(ui(R.string.nb_cancelar)) }
+            NbTextButton(onClick = close, enabled = !vm.savingTags && !awaitingPermission) { Text(ui(R.string.nb_cancelar)) }
         },
     )
 }

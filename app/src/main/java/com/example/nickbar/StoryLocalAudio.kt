@@ -19,13 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -184,7 +180,7 @@ internal fun StoryAudioEditor(
     }
 
     val maxDuration = minOf(selection.totalMs, 30_000)
-    AlertDialog(
+    NickBarDialog(
         onDismissRequest = onClose,
         title = { Text(selection.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
@@ -215,20 +211,20 @@ internal fun StoryAudioEditor(
                         )
                     }, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilledTonalButton(onClick = {
+                    NbTonalButton(onClick = {
                         player?.apply {
                             setMediaItem(selection.item())
                             prepare()
                             play()
                         }
                     }) { Text(ui(R.string.nb_story_audio_preview)) }
-                    OutlinedButton(onClick = { player?.pause() }) { Text(ui(R.string.nb_story_audio_pause)) }
+                    NbOutlinedButton(onClick = { player?.pause() }) { Text(ui(R.string.nb_story_audio_pause)) }
                 }
-                TextButton(onClick = onRemove) { Text(ui(R.string.nb_story_audio_remove)) }
+                NbTextButton(onClick = onRemove) { Text(ui(R.string.nb_story_audio_remove)) }
             }
         },
-        confirmButton = { FilledTonalButton(onClick = { onDone(selection) }) { Text(ui(R.string.nb_story_done_text)) } },
-        dismissButton = { TextButton(onClick = onClose) { Text(ui(R.string.nb_cancelar)) } },
+        confirmButton = { NbTonalButton(onClick = { onDone(selection) }) { Text(ui(R.string.nb_story_done_text)) } },
+        dismissButton = { NbTextButton(onClick = onClose) { Text(ui(R.string.nb_cancelar)) } },
     )
 }
 

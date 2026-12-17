@@ -22,7 +22,7 @@ import kotlin.math.sqrt
  * Não precisa de permissão de microfone.
  */
 /** Coluna do espectrograma com o instante em que foi calculada. */
-class TimedColumn(val t: Long, val pixels: IntArray)
+class TimedColumn(val t: Long, val pixels: IntArray, val intervalNs: Long)
 
 /** Níveis das barras com o instante em que foram calculados. */
 class TimedBars(
@@ -38,7 +38,7 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
 
     companion object {
         const val FFT_SIZE = 4096
-        const val HOP = 1024          // ~43 colunas/s a 44.1 kHz
+        const val HOP = 1024          // ~43 colunas/s a 44.1 kHz; mais espaçado em Hi-Res
         const val ROWS = 256          // altura do espectrograma
         const val BARS = 48           // número de barras do analisador
         private const val MAX_QUEUE = 240
@@ -107,6 +107,7 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
     private var sinceLast = 0
 
     private var sampleRate = 44100
+    private var hopSamples = HOP
     private var channels = 2
     private var encoding = C.ENCODING_PCM_16BIT
 
@@ -114,6 +115,9 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
         return when (inputAudioFormat.encoding) {
             C.ENCODING_PCM_16BIT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_FLOAT -> {
                 sampleRate = inputAudioFormat.sampleRate
+                // Avoid doing 90–180 FFTs/s on 96/192 kHz files. Keep the
+                // original FFT length/resolution; only the update cadence changes.
+                hopSamples = maxOf(HOP, sampleRate / 48)
                 channels = inputAudioFormat.channelCount
                 encoding = inputAudioFormat.encoding
                 inputAudioFormat
@@ -143,7 +147,7 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
         }
         val frames = remaining / (bytesPerSample * channels)
         val gain = playbackGain
-        val analyze = enabled
+        val analyze = enabled && (wantBars || wantSpectrogram)
         val out = replaceOutputBuffer(remaining).order(ByteOrder.LITTLE_ENDIAN)
         if (gain == 1f) {
             if (analyze) repeat(frames) {
@@ -196,7 +200,7 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
     private fun pushSample(s: Float) {
         ring[ringPos] = s
         ringPos = (ringPos + 1) % FFT_SIZE
-        if (++sinceLast >= HOP) {
+        if (++sinceLast >= hopSamples) {
             sinceLast = 0
             analyze()
         }
@@ -209,6 +213,22 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
         } else nyquist * t
 
     private val power = FloatArray(FFT_SIZE / 2)
+    private val rowLo = IntArray(ROWS)
+    private val rowHi = IntArray(ROWS)
+    private var mappedRate = -1
+    private var mappedLog = false
+
+    // The frequency-to-bin mapping is constant until the sample rate or
+    // logarithmic scale changes. Do not evaluate hundreds of powers per FFT.
+    private fun mapSpectrogramRows(nyquist: Float, binHz: Float, half: Int, log: Boolean) {
+        if (mappedRate == sampleRate && mappedLog == log) return
+        for (r in 0 until ROWS) {
+            rowLo[r] = (freqAt(r / ROWS.toFloat(), nyquist, log) / binHz).toInt().coerceIn(0, half - 1)
+            rowHi[r] = (freqAt((r + 1) / ROWS.toFloat(), nyquist, log) / binHz).toInt().coerceIn(rowLo[r], half - 1)
+        }
+        mappedRate = sampleRate
+        mappedLog = log
+    }
 
     private fun analyze() {
         for (i in 0 until FFT_SIZE) {
@@ -226,18 +246,17 @@ class SpectrumAudioProcessor : BaseAudioProcessor() {
 
         // --- espectrograma: uma coluna de pixels ---
         if (wantSpectrogram) {
-            val log = logScale
+            mapSpectrogramRows(nyquist, binHz, half, logScale)
             val col = IntArray(ROWS)
             for (r in 0 until ROWS) {
-                val lo = (freqAt(r / ROWS.toFloat(), nyquist, log) / binHz).toInt().coerceIn(0, half - 1)
-                val hi = (freqAt((r + 1) / ROWS.toFloat(), nyquist, log) / binHz).toInt().coerceIn(lo, half - 1)
                 var peak = 0f
-                for (k in lo..hi) peak = max(peak, power[k])
+                for (k in rowLo[r]..rowHi[r]) peak = max(peak, power[k])
                 val db = 20f * log10(sqrt(peak) * norm + 1e-9f)
                 val level = ((db - DB_FLOOR) / -DB_FLOOR).coerceIn(0f, 1f)
                 col[ROWS - 1 - r] = PALETTE[(level * 255).toInt()]   // grave embaixo, agudo em cima
             }
-            columns.add(TimedColumn(nowNs, col))
+            val interval = hopSamples.toLong() * 1_000_000_000L / sampleRate.coerceAtLeast(1)
+            columns.add(TimedColumn(nowNs, col, interval))
             while (columns.size > MAX_QUEUE) columns.poll()
         }
 

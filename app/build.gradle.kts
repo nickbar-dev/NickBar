@@ -33,7 +33,7 @@ val rankingUrl = rankingOrigin("nickbarRankingUrl")
 val rankingAuthUrl = rankingOrigin("nickbarRankingAuthUrl")
 val rankingAuthKey = providers.gradleProperty("nickbarRankingAuthKey").orElse("").get().trim()
 require(rankingAuthKey.isEmpty() || rankingAuthKey.matches(Regex("sb_publishable_[A-Za-z0-9_-]+"))) {
-    "nickbarRankingAuthKey deve ser uma chave sb_publishable_."
+    "nickbarRankingAuthKey deve ser uma chave sb_p ublishable_."
 }
 
 android {
@@ -49,8 +49,8 @@ android {
         applicationId = "com.example.nickbar"
         minSdk = 30
         targetSdk = 35
-        versionCode = 20200
-        versionName = "0.2.2"
+        versionCode = 20300
+        versionName = "0.2.3"
         buildConfigField("String", "SOUNDCLOUD_URL", "\"$soundCloudUrl\"")
         buildConfigField("boolean", "GITHUB_UPDATES", githubUpdates.toString())
         buildConfigField("String", "STORIES_URL", "\"$storiesUrl\"")

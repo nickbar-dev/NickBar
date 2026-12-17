@@ -15,14 +15,14 @@ body {
   padding: 8px clamp(12px, 3vw, 24px) 16px;
   background: transparent;
   color: var(--text);
-  font: 600 15px Roboto, system-ui, sans-serif;
+  font: 400 14px/1.43 Roboto, system-ui, sans-serif;
 }
 
 main {
   width: min(100%, 1040px);
   margin: 0 auto;
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 @media (min-width: 720px) {
   main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
@@ -31,7 +31,7 @@ main {
   min-width: 0;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: 20px;
   box-shadow: 0 8px 24px #0003;
   padding: clamp(14px, 4vw, 21px);
 }
@@ -63,15 +63,15 @@ h2:not(:first-child) {
   border-top: 1px solid var(--divider);
 }
 button {
-  min-height: 44px;
+  min-height: 48px;
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 8px 14px;
   background: var(--line);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 button.primary {
@@ -112,7 +112,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   align-items: center;
   gap: 9px;
   min-height: 48px;
-  border-radius: 26px;
+  border-radius: 14px;
 }
 #playIcon { font-size: 14px; line-height: 1; }
 .loop { margin: 8px 0; }
@@ -132,7 +132,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.presets button { padding-inline: 8px; border-radius: 24px; }
+.presets button { padding-inline: 8px; border-radius: 14px; }
 @media (min-width: 430px) and (max-width: 719px), (min-width: 970px) {
   .presets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

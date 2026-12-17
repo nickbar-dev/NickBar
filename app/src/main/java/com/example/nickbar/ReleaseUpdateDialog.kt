@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -59,7 +58,7 @@ internal fun ReleaseUpdateDialog(update: GitHubUpdate, onDismiss: () -> Unit, on
             val scrollState = rememberScrollState()
             Surface(
                 modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().heightIn(max = dialogHeight),
-                shape = RoundedCornerShape(18.dp),
+                shape = NickDesign.dialog,
                 color = Panel,
                 contentColor = TextMain,
                 border = BorderStroke(1.dp, PanelHi),
@@ -74,7 +73,7 @@ internal fun ReleaseUpdateDialog(update: GitHubUpdate, onDismiss: () -> Unit, on
                         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     ) {
-                        TextButton(onClick = onDismiss) { Text(ui(R.string.nb_update_later), color = TextDim) }
+                        NbTextButton(onClick = onDismiss) { Text(ui(R.string.nb_update_later), color = TextDim) }
                         SettingsButton(onClick = onDownload) { Text(ui(R.string.nb_update_download)) }
                     }
                 }

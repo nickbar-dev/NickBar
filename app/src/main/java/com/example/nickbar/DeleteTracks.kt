@@ -42,8 +42,8 @@ internal fun DeleteTracks(vm: PlayerViewModel, audioGranted: Boolean) {
     NickBarDialog(onDismissRequest = vm::cancelDeletion,
         title = { Text(ui(R.string.nb_excluir_do_dispositivo_question)) },
         text = { Text(if (targets.size == 1) targets.first().fileName else ui(R.string.nb_1_s_arquivos_selecionados, targets.size)) },
-        dismissButton = { TextButton(onClick = vm::cancelDeletion) { Text(ui(R.string.nb_cancelar)) } },
-        confirmButton = { TextButton(onClick = {
+        dismissButton = { NbTextButton(onClick = vm::cancelDeletion) { Text(ui(R.string.nb_cancelar)) } },
+        confirmButton = { NbTextButton(onClick = {
             vm.deleting = true
             val (media, documents) = targets.partition { it.uri.authority == MediaStore.AUTHORITY }
             if (media.isEmpty()) finish(emptyList(), documents)

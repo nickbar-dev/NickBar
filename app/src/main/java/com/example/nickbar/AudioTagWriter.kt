@@ -88,7 +88,7 @@ internal object AudioTagWriter {
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
 
-    fun save(context: Context, track: Track, edit: AudioTagEdit): Long {
+    fun save(context: Context, track: Track, edit: AudioTagEdit, writeUri: Uri = track.uri): Long {
         require(supports(track))
         edit.extraTags[ExtraAudioTag.BPM]?.let {
             require(supportsTempo(track) && validTempoEdit(track, it))
@@ -98,10 +98,20 @@ internal object AudioTagWriter {
         val original = File(directory, "original")
         val edited = File(directory, "edited.${extension(track)}")
         var keepBackup = false
+        var stage = "read"
         try {
             checkNotNull(resolver.openInputStream(track.uri)).use { input ->
                 original.outputStream().use { input.copyTo(it) }
             }
+            if (writeUri != track.uri) {
+                // The alternative picker must refer to the same audio, never overwrite an unrelated file.
+                stage = "selection"
+                val same = resolver.openInputStream(writeUri)?.use { input ->
+                    original.inputStream().use { backup -> sameBytes(input, backup) }
+                } ?: false
+                if (!same) throw AudioTagSelectionException()
+            }
+            stage = "metadata"
             original.copyTo(edited)
             TagOptionSingleton.getInstance().setAndroid(true)
             val audio = AudioFileIO.read(edited)
@@ -136,6 +146,7 @@ internal object AudioTagWriter {
                 })
             }
             audio.commit()
+            stage = "verify"
             val verified = AudioFileIO.read(edited).tag
             check(verified != null)
             for ((key, value) in fields) {
@@ -152,27 +163,73 @@ internal object AudioTagWriter {
             }
             check(edit.artwork == null || verified.firstArtwork?.binaryData?.isNotEmpty() == true)
 
-            val descriptor = checkNotNull(resolver.openFileDescriptor(track.uri, "rw"))
-            ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output ->
-                // Fail before touching providers whose descriptors do not support seeking.
-                output.channel.position(0)
-                output.channel.size()
-                try {
+            stage = "write"
+            var writeAttempted = false
+            try {
+                val descriptor = checkNotNull(resolver.openFileDescriptor(writeUri, "rw"))
+                ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output ->
+                    // Reject non-seekable providers before touching the original.
+                    output.channel.position(0)
+                    output.channel.size()
+                    writeAttempted = true
                     replaceContents(output, edited)
-                } catch (error: Exception) {
+                }
+                // Some providers only commit changes when the descriptor closes.
+                check(resolver.openInputStream(writeUri)?.use { input ->
+                    edited.inputStream().use { expected -> sameBytes(input, expected) }
+                } == true)
+                if (writeUri != track.uri) {
+                    check(resolver.openInputStream(track.uri)?.use { input ->
+                        edited.inputStream().use { expected -> sameBytes(input, expected) }
+                    } == true)
+                }
+            } catch (error: Exception) {
+                if (writeAttempted) {
                     try {
-                        replaceContents(output, original)
+                        val rollbackFd = checkNotNull(resolver.openFileDescriptor(writeUri, "rw"))
+                        ParcelFileDescriptor.AutoCloseOutputStream(rollbackFd).use { output ->
+                            replaceContents(output, original)
+                        }
+                        check(resolver.openInputStream(writeUri)?.use { input ->
+                            original.inputStream().use { expected -> sameBytes(input, expected) }
+                        } == true)
                     } catch (rollback: Exception) {
                         keepBackup = true
                         throw AudioTagRecoveryException(original, rollback)
                     }
-                    throw error
                 }
+                throw error
             }
             requestRescan(context, track.uri)
+            if (writeUri != track.uri) requestRescan(context, writeUri)
             return edited.length()
+        } catch (error: Exception) {
+            if (error is SecurityException || error is AudioTagRecoveryException ||
+                error is AudioTagSelectionException) throw error
+            throw AudioTagStageException(stage, error)
         } finally {
             if (keepBackup) edited.delete() else directory.deleteRecursively()
+        }
+    }
+
+    private fun sameBytes(a: java.io.InputStream, b: java.io.InputStream): Boolean {
+        val left = ByteArray(64 * 1024)
+        val right = ByteArray(left.size)
+        // readNBytes may not be present on every supported Android version.
+        fun fill(input: java.io.InputStream, buffer: ByteArray): Int {
+            var count = 0
+            while (count < buffer.size) {
+                val n = input.read(buffer, count, buffer.size - count)
+                if (n <= 0) break
+                count += n
+            }
+            return count
+        }
+        while (true) {
+            val n = fill(a, left)
+            if (n != fill(b, right)) return false
+            if (n == 0) return true
+            for (i in 0 until n) if (left[i] != right[i]) return false
         }
     }
 
@@ -193,3 +250,6 @@ internal object AudioTagWriter {
 }
 
 internal class AudioTagRecoveryException(val backup: File, cause: Exception) : Exception(cause)
+
+internal class AudioTagSelectionException : Exception()
+internal class AudioTagStageException(val stage: String, cause: Exception) : Exception(cause)

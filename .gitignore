@@ -24,7 +24,8 @@ lyrics-catalog/faixas.sql
 /.wrangler/
 /cloudflare/soundcloud/.wrangler/
 lyrics-catalog/.wrangler/
-
+/cloudflare/stories/.wrangler/
+/cloudflare/stories/wrangler.toml
 /app/release/
 /app/libs/discord_partner_sdk.aar
 /app/src/main/cpp/discord-sdk/

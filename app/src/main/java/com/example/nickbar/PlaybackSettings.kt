@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,7 +79,7 @@ internal fun PlaybackSettings(settings: PlaybackPreferences) {
                             label = { Text(ui(R.string.nb_fim_da_faixa)) }, modifier = Modifier.heightIn(min = 48.dp))
                     }
                     if (!untilEnd) {
-                        OutlinedTextField(
+                        NbField(
                             value = minutes,
                             onValueChange = { value -> minutes = value.filter(Char::isDigit).take(3) },
                             label = { Text(ui(R.string.nb_minutos_1_a_180)) },
@@ -92,7 +90,7 @@ internal fun PlaybackSettings(settings: PlaybackPreferences) {
                 }
             },
             confirmButton = {
-                TextButton(
+                NbTextButton(
                     enabled = validDuration || untilEnd || !enabled,
                     onClick = {
                         settings.setTimer(
@@ -104,7 +102,7 @@ internal fun PlaybackSettings(settings: PlaybackPreferences) {
                     },
                 ) { Text(ui(R.string.nb_salvar)) }
             },
-            dismissButton = { TextButton(onClick = { showTimer = false }) { Text(ui(R.string.nb_cancelar)) } },
+            dismissButton = { NbTextButton(onClick = { showTimer = false }) { Text(ui(R.string.nb_cancelar)) } },
         )
     }
 }

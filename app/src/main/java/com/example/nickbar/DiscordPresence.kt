@@ -26,6 +26,7 @@ object DiscordPresence {
     @Volatile private var coversEnabled = false
     private const val UPDATE_PENDING = -1L
     private const val UPDATE_TIMEOUT_MS = 15_000L
+    private const val REFRESH_MS = 60_000L
     private const val INITIAL_RETRY_DELAY_MS = 2_000L
     private const val MAX_RETRY_DELAY_MS = 60_000L
 
@@ -48,10 +49,13 @@ object DiscordPresence {
     private var retryDelayMs = INITIAL_RETRY_DELAY_MS
     private var hasActivity = false
     private var ready = false
+    private var confirmedAtMs = 0L
+    private var consecutiveFailures = 0
 
     @Volatile private var started = false
 
     private data class Snapshot(
+        val mediaId: String,
         val title: String,
         val state: String,
         val start: Long,
@@ -65,6 +69,7 @@ object DiscordPresence {
 
     private external fun nativeInit(appId: Long)
     private external fun nativeClear()
+    private external fun nativeReset()
     private external fun nativeRunCallbacks()
     private external fun nativeUpdateResult(): Long
     private external fun nativeUpdate(
@@ -103,6 +108,7 @@ object DiscordPresence {
     }
 
     fun update(
+        mediaId: String,
         title: String?,
         artist: String?,
         album: String?,
@@ -111,7 +117,6 @@ object DiscordPresence {
         speed: Float,
         audioInfo: String,
     ) {
-        if (!started) return
         if (title.isNullOrBlank()) {
             clear()
             return
@@ -120,15 +125,22 @@ object DiscordPresence {
         val al = album?.takeIf { it.isNotBlank() && !it.startsWith("Álbum desconhecido") }
         val state = listOfNotNull(a, al).joinToString(": ")
         val now = System.currentTimeMillis()
-        val start = (now - (positionMs / speed.toDouble()).toLong()) / 1000
+        val rate = speed.takeIf { it.isFinite() && it > 0f }?.toDouble() ?: 1.0
+        val start = (now - (positionMs.coerceAtLeast(0) / rate).toLong()) / 1000
         val end = if (durationMs > 0) {
-            (now + ((durationMs - positionMs).coerceAtLeast(0) / speed.toDouble()).toLong()) / 1000
+            (now + ((durationMs - positionMs).coerceAtLeast(0) / rate).toLong()) / 1000
         } else 0L
 
         val key = a?.takeIf { it.length <= 160 && title.length <= 160 }?.let {
             DiscordCoverKey(title.trim(), it.trim(), al?.trim()?.takeIf { name -> name.length <= 160 })
         }
-        latest = Snapshot(title, state, start, end, audioInfo, key)
+        // Preserve the original clock between heartbeat updates, but not after a seek or track change.
+        val previous = latest
+        val stable = previous?.takeIf {
+            it.mediaId == mediaId && kotlin.math.abs(it.start - start) <= 1 &&
+                kotlin.math.abs(it.end - end) <= 1
+        }
+        latest = Snapshot(mediaId, title, state, stable?.start ?: start, stable?.end ?: end, audioInfo, key)
     }
 
     /** Limpa a atividade e invalida atualizações pendentes. */
@@ -178,6 +190,8 @@ object DiscordPresence {
             hasActivity = false
             confirmed = null
             pending = null
+            confirmedAtMs = 0L
+            consecutiveFailures = 0
             return
         }
 
@@ -189,17 +203,27 @@ object DiscordPresence {
             pending = null
             if (result == 0L) {
                 confirmed = sent
+                confirmedAtMs = now
+                consecutiveFailures = 0
+                retryAtMs = 0L
                 retryDelayMs = INITIAL_RETRY_DELAY_MS
                 Log.d(TAG, "Presença confirmada pelo SDK")
             } else {
                 if (result == UPDATE_PENDING) Log.w(TAG, "Sem resposta ao atualizar a presença")
                 confirmed = null
+                consecutiveFailures++
+                // Recreate a stalled client rather than keeping the same dead session forever.
+                if (result == UPDATE_PENDING || consecutiveFailures >= 3) {
+                    nativeReset()
+                    ready = false
+                    consecutiveFailures = 0
+                }
                 retryAtMs = now + maxOf(retryDelayMs, result)
                 retryDelayMs = (retryDelayMs * 2).coerceAtMost(MAX_RETRY_DELAY_MS)
             }
         }
 
-        if (desired == confirmed || now < retryAtMs) return
+        if (now < retryAtMs || (desired == confirmed && now - confirmedAtMs < REFRESH_MS)) return
         if (!ready) {
             nativeInit(APPLICATION_ID)
             ready = true

@@ -15,12 +15,15 @@ import androidx.media3.exoplayer.ExoPlayer
 internal class Crossfade(
     private val context: Context,
     private val player: ExoPlayer,
-    private val seconds: (MediaItem, MediaItem) -> Int,
+    private val plan: (MediaItem, MediaItem) -> MixPlan,
     private val trackEndTimer: () -> Boolean,
     private val enabled: () -> Boolean,
+    private val attachEqualizer: Boolean = true,
+    private val primaryTone: MixAudioProcessor = PlayerHolder.mixTone,
 ) : Player.Listener {
     private val handler = Handler(Looper.getMainLooper())
     private var incoming: ExoPlayer? = null
+    private var secondaryTone: MixAudioProcessor? = null
     private var from: MediaItem? = null
     private var to: MediaItem? = null
     private var baseVolume = 1f
@@ -29,6 +32,7 @@ internal class Crossfade(
     private var nextIndex = C.INDEX_UNSET
     private var handoffPosition = 0L
     private var handoffStarted = 0L
+    private var bounds: MixBounds? = null
 
     private val clock = object : Runnable {
         override fun run() {
@@ -44,21 +48,31 @@ internal class Crossfade(
         schedule()
     }
 
+    fun release() {
+        handler.removeCallbacks(clock)
+        player.removeListener(this)
+        cancel()
+    }
+
     private fun schedule() {
         handler.removeCallbacks(clock)
         if (handoff || player.isPlaying && enabled()) handler.post(clock)
     }
 
     private fun cancel() {
+        primaryTone.target = MixTone.NEUTRAL
+        secondaryTone?.target = MixTone.NEUTRAL
+        secondaryTone = null
         val other = incoming ?: return
         incoming = null
         from = null
         to = null
         nextIndex = C.INDEX_UNSET
+        bounds = null
         if (fading || handoff) player.volume = baseVolume
         fading = false
         handoff = false
-        PlayerHolder.equalizer.attachOverlap(null)
+        if (attachEqualizer) PlayerHolder.equalizer.attachOverlap(null)
         other.release()
     }
 
@@ -71,16 +85,6 @@ internal class Crossfade(
             ) cancel()
             return
         }
-        // Take over before the automatic transition can start the next item at zero.
-        if (fading && other != null && other.currentPosition > 0L &&
-            player.currentMediaItem == from && player.playWhenReady &&
-            player.duration > 0 && player.duration - player.currentPosition <=
-            (90 * player.playbackParameters.speed).toLong() &&
-            player.nextMediaItemIndex == nextIndex
-        ) {
-            beginHandoff(other)
-            return
-        }
         val current = player.currentMediaItem
         val index = player.nextMediaItemIndex
         if (!player.isPlaying || trackEndTimer() || player.repeatMode == Player.REPEAT_MODE_ONE ||
@@ -90,41 +94,59 @@ internal class Crossfade(
             return
         }
         val next = player.getMediaItemAt(index)
-        val duration = seconds(current, next).coerceIn(0, 20) * 1000L
         val speed = player.playbackParameters.speed
-        val remaining = (player.duration - player.currentPosition) / speed
-        val overlap = minOf(duration.toFloat(), player.duration / speed / 2f,
-            (next.mediaMetadata.durationMs ?: Long.MAX_VALUE) / speed / 2f)
-        if (overlap <= 0f || remaining <= 0f || remaining > overlap + 1200f ||
-            other != null && (from != current || to != next || other.playerError != null)
+        val range = plan(current, next).bounds(player.duration,
+            next.mediaMetadata.durationMs?.takeIf { it > 0 } ?: Long.MAX_VALUE, speed)
+        val position = player.currentPosition
+        if (range == null || position < range.start - (3000 * speed).toLong() ||
+            other != null && (from != current || to != next || bounds != range || other.playerError != null)
         ) {
             cancel()
             return
         }
+        if (fading && other != null && player.currentMediaItem == from &&
+            player.nextMediaItemIndex == nextIndex &&
+            position >= range.end - (70 * speed).toLong()
+        ) {
+            beginHandoff(other)
+            return
+        }
+        if (position >= range.end) {
+            cancel()
+            return
+        }
         if (other == null) {
-            if (remaining < 250f) return
+            if (range.end - position < (250 * speed).toLong()) return
             baseVolume = player.volume
             from = current
             to = next
             nextIndex = index
-            incoming = ExoPlayer.Builder(context).build().also {
+            bounds = range
+            val tone = MixAudioProcessor().also { it.target = range.tone(0f, true) }
+            secondaryTone = tone
+            incoming = ExoPlayer.Builder(context, mixRenderers(context, tone)).build().also {
                 it.setAudioAttributes(player.audioAttributes, false)
                 it.volume = 0f
                 it.playbackParameters = player.playbackParameters
-                PlayerHolder.equalizer.attachOverlap(it)
-                it.setMediaItem(next)
+                if (attachEqualizer) PlayerHolder.equalizer.attachOverlap(it)
+                it.setMediaItem(next, range.cue)
                 it.prepare()
             }
             return
         }
-        if (remaining > overlap || other.playbackState != Player.STATE_READY) return
-        if (!other.playWhenReady) other.play()
+        if (position < range.start || other.playbackState != Player.STATE_READY) return
+        if (!other.playWhenReady) {
+            val intended = range.cue + (position - range.start)
+            if (kotlin.math.abs(other.currentPosition - intended) > 80L) other.seekTo(intended)
+            other.play()
+        }
         if (!other.isPlaying) return
-
         fading = true
-        val fraction = (1f - remaining / overlap).coerceIn(0f, 1f)
-        player.volume = baseVolume * (1f - fraction)
-        other.volume = baseVolume * fraction
+        val fraction = range.fraction(position)
+        primaryTone.target = range.tone(fraction, false)
+        secondaryTone?.target = range.tone(fraction, true)
+        player.volume = baseVolume * range.gain(fraction, false)
+        other.volume = baseVolume * range.gain(fraction, true)
     }
 
     private fun beginHandoff(other: ExoPlayer) {
@@ -132,6 +154,8 @@ internal class Crossfade(
         handoffStarted = SystemClock.elapsedRealtime()
         handoffPosition = other.currentPosition
         player.volume = 0f
+        primaryTone.target = MixTone.NEUTRAL
+        secondaryTone?.target = MixTone.NEUTRAL
         other.volume = baseVolume
         player.seekTo(nextIndex, handoffPosition)
     }
@@ -149,7 +173,7 @@ internal class Crossfade(
 
     override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
         if (reason == Player.DISCONTINUITY_REASON_SEEK &&
-            (!handoff || new.mediaItemIndex != nextIndex || new.positionMs != handoffPosition)
+            (!handoff || new.mediaItemIndex != nextIndex || kotlin.math.abs(new.positionMs - handoffPosition) > 100L)
         ) cancel()
     }
 
@@ -158,12 +182,12 @@ internal class Crossfade(
             (!handoff && !fading && !player.isPlaying) ||
             player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE ||
             events.containsAny(Player.EVENT_PLAYBACK_PARAMETERS_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
-                Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED) ||
+                Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED) ||
             (!handoff && events.contains(Player.EVENT_TIMELINE_CHANGED))
         ) cancel()
         if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION,
                 Player.EVENT_TIMELINE_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED,
-                Player.EVENT_PLAYBACK_PARAMETERS_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED)
+                Player.EVENT_PLAYBACK_PARAMETERS_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)
         ) schedule()
     }
 }

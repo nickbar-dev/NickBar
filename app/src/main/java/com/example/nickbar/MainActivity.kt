@@ -43,12 +43,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +55,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,6 +72,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -285,9 +286,45 @@ fun App(
     var tab by rememberSaveable { mutableStateOf(NavTab.SONGS) }
     var studioReturn by rememberSaveable { mutableStateOf(NavTab.SONGS) }
     var searching by rememberSaveable { mutableStateOf(false) }
-    val searchKeyboard = searching && WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    var detail by remember { mutableStateOf<Detail?>(null) }
+    // Playlist detail must survive rotation while a transition is being edited.
+    // Keep only identifiers in the saved state, never an entire track library.
+    var detail by rememberSaveable(stateSaver = Saver<Detail?, Bundle>(
+        save = { current ->
+            current?.takeIf { it.playlistId != null || it.mostPlayed }?.let {
+                Bundle().apply {
+                    putString("title", it.title)
+                    putString("subtitle", it.subtitle)
+                    putString("playlistId", it.playlistId)
+                    putBoolean("mostPlayed", it.mostPlayed)
+                }
+            }
+        },
+        restore = { saved ->
+            Detail(saved.getString("title").orEmpty(), saved.getString("subtitle").orEmpty(),
+                emptyList(), saved.getString("playlistId"), saved.getBoolean("mostPlayed"))
+        },
+    )) { mutableStateOf<Detail?>(null) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val searchKeyboard = searching && !showPlayer && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    fun openPlayer() {
+        // Clear the library search before opening Now Playing. Otherwise a
+        // restored SearchField requests focus when the activity rotates.
+        searching = false
+        vm.query = ""
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+        showPlayer = true
+    }
+    LaunchedEffect(showPlayer) {
+        if (showPlayer) {
+            searching = false
+            vm.query = ""
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+        }
+    }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var addTarget by remember { mutableStateOf<Track?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -386,6 +423,27 @@ fun App(
 
     BackHandler(enabled = catalogOpen) { catalogOpen = false }
 
+    // This independent screen precedes any animated/scaffold branch. The
+    // ViewModel retains the pair and draft across activity recreation.
+    val mixSession = vm.mixEditorSession
+    if (mixSession != null) {
+        fun returnToPlaylist() {
+            // Recover the destination even if the OS discarded its animated
+            // container or the library was reloaded while editing.
+            val playlist = vm.playlists.firstOrNull { it.id == mixSession.playlistId }
+            if (playlist != null) {
+                tab = NavTab.PLAYLISTS
+                if (detail?.playlistId != playlist.id) {
+                    detail = Detail(playlist.name, "", emptyList(), playlist.id)
+                }
+            }
+        }
+        MixEditor(mixSession, pauseMain = { vm.player.pause() },
+            onSave = { plan -> returnToPlaylist(); vm.saveMixEditor(plan) },
+            close = { returnToPlaylist(); vm.closeMixEditor() })
+        return
+    }
+
     val storyPage = when {
         signedIn && editingStory && editorAccount.isNotBlank() -> 2
         catalogOpen -> 1
@@ -479,7 +537,7 @@ fun App(
                         bottomBar = {
                             if (!searchKeyboard) {
                                 Column {
-                                    if (tab != NavTab.STUDIO) MiniPlayer(vm) { showPlayer = true }
+                                    if (tab != NavTab.STUDIO) MiniPlayer(vm) { openPlayer() }
                                     MainNavigation(tab, ::selectTab)
                                 }
                             }
@@ -489,7 +547,14 @@ fun App(
                             targetState = tab,
                             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
                                 .imePadding().clipToBounds(),
-                            transitionSpec = { pageMotion(targetState.ordinal > initialState.ordinal) },
+                            contentAlignment = Alignment.TopStart,
+                            transitionSpec = {
+                                // Restore the horizontal tab motion for Studio while
+                                // disabling the size interpolation during its viewport resize.
+                                val motion = pageMotion(targetState.ordinal > initialState.ordinal)
+                                if (targetState == NavTab.STUDIO || initialState == NavTab.STUDIO) motion.using(null)
+                                else motion
+                            },
                             label = "Troca de abas",
                         ) { visibleTab ->
                             when (visibleTab) {
@@ -499,7 +564,7 @@ fun App(
                                         vm = vm,
                                         session = discoverSession,
                                         onLibraryChanged = { vm.load(granted, refresh = true) },
-                                        onOpenPlayer = { showPlayer = true },
+                                        onOpenPlayer = ::openPlayer,
                                     )
                                 }
                                 NavTab.STUDIO -> StudioScreen(
@@ -509,7 +574,7 @@ fun App(
                                 )
                                 else -> tabState.SaveableStateProvider(visibleTab.name) {
                                     Column(Modifier.fillMaxSize()) {
-                                        val showSearch = visibleTab == tab && searching
+                                        val showSearch = visibleTab == tab && searching && !showPlayer
                                         TopBar(
                                             searching = showSearch,
                                             onSettings = { showSettings = true },
@@ -738,7 +803,7 @@ private fun TopBar(
     onStory: ((Offset) -> Unit)?,
 ) {
     CenteredNickBarHeader(
-        sideSpace = if (onDuplicates == null && onStory == null) 52.dp else 92.dp,
+        sideSpace = if (onDuplicates == null && onStory == null) 52.dp else 100.dp,
         start = {
             val settingsLabel = ui(R.string.nb_configuracoes)
             Row {
@@ -766,12 +831,12 @@ private fun TopBar(
 private fun SearchField(vm: PlayerViewModel) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    OutlinedTextField(
+    NbField(
         value = vm.query,
         onValueChange = { vm.query = it },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).focusRequester(focus),
         singleLine = true,
-        shape = RoundedCornerShape(24.dp),
+        shape = NickDesign.control,
         placeholder = { Text(ui(R.string.nb_buscar_nesta_aba), fontSize = 14.sp) },
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = TextMain,
@@ -792,9 +857,9 @@ internal fun SettingsButton(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    FilledTonalButton(
+    NbTonalButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier,
         enabled = enabled,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = PanelHi, contentColor = TextMain),

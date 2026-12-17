@@ -18,7 +18,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,7 +114,7 @@ internal fun EqualizerPanel(eq: NickEqualizer, close: () -> Unit) {
                 if (eq.reverbFailed.value) Text(ui(R.string.nb_reverberacao_indisponivel_neste_aparelho), color = TextDim)
             }
         },
-        confirmButton = { TextButton(onClick = { eq.saveBands(); close() }) { Text(ui(R.string.nb_concluir)) } },
+        confirmButton = { NbTextButton(onClick = { eq.saveBands(); close() }) { Text(ui(R.string.nb_concluir)) } },
     )
 }
 

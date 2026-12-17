@@ -5,8 +5,23 @@
   <string name="nb_reproducao">Lecture</string>
   <string name="nb_crossfade_replaygain_e_temporizador_de_sono">Fondu enchaîné, ReplayGain et minuterie de veille</string>
   <string name="nb_visualizador">Visualiseur</string>
+  <string name="nb_visualizer_fullscreen">Visualiseur plein écran</string>
+  <string name="nb_visualizer_artwork">Pochette en arrière-plan</string>
+  <string name="nb_visualizer_artwork_help">Affiche la pochette derrière les graphiques en plein écran.</string>
+  <string name="nb_visualizer_back_player">Retour au lecteur</string>
+  <string name="nb_visualizer_prev">Morceau précédent</string>
+  <string name="nb_visualizer_next">Morceau suivant</string>
+  <string name="nb_visualizer_pause">Pause</string>
+  <string name="nb_visualizer_play">Lecture</string>
+  <string name="nb_visualizer_full_linear">Linéaire</string>
   <string name="nb_barras_espectrograma_e_escala">Barres, spectrogramme et échelle</string>
   <string name="nb_aparencia">Apparence</string>
+  <string name="nb_theme_custom_color">Couleur personnalisée</string>
+  <string name="nb_theme_custom_help">Choisissez la teinte, la saturation et la luminosité. Appliquez la couleur à tout NickBar.</string>
+  <string name="nb_theme_color_area">Zone de saturation et de luminosité</string>
+  <string name="nb_theme_hue">Teinte</string>
+  <string name="nb_theme_contrast_help">La couleur d’accent peut être éclaircie pour préserver la lisibilité.</string>
+  <string name="nb_theme_reset_purple">Violet original</string>
   <string name="nb_cores_wallpaper_e_opacidade">Couleurs, fond d’écran et opacité</string>
   <string name="nb_importar_e_exportar_os_dados_do_nickbar">Importer et exporter les données de NickBar</string>
   <string name="nb_configuracoes">Paramètres</string>
@@ -296,4 +311,11 @@
     <string name="nb_settings_import_help">Touchez Importer la sauvegarde, puis choisissez un fichier JSON de NickBar. Ses listes sont fusionnées avec les vôtres.</string>
     <string name="nb_settings_replaygain_help">Utilise les tags ReplayGain des fichiers pour réduire les écarts de volume entre les titres ou les albums.</string>
     <string name="nb_settings_timer_help">Met la lecture en pause après la durée choisie ou à la fin du titre en cours.</string>
+  <string name="nb_tag_alternative">Écriture alternative (choisir le fichier)</string>
+  <string name="nb_tag_alternative_hint">Si la sauvegarde échoue, sélectionnez le fichier original. Une copie de secours protège la modification.</string>
+  <string name="nb_tag_selection_mismatch">Le fichier choisi ne correspond pas au morceau original.</string>
+  <string name="nb_tag_stage_read">Impossible de lire le fichier ou de préparer la copie temporaire.</string>
+  <string name="nb_tag_stage_metadata">Impossible de modifier le format ou les tags existants.</string>
+  <string name="nb_tag_stage_verify">Échec de la vérification. Le fichier original est conservé.</string>
+  <string name="nb_tag_stage_write">Impossible de passer par le fournisseur de fichiers. Vérifiez les autorisations ou utilisez l’écriture alternative.</string>
 </resources>

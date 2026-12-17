@@ -5,8 +5,23 @@
   <string name="nb_reproducao">Playback</string>
   <string name="nb_crossfade_replaygain_e_temporizador_de_sono">Crossfade, ReplayGain and sleep timer</string>
   <string name="nb_visualizador">Visualizer</string>
+  <string name="nb_visualizer_fullscreen">Fullscreen visualizer</string>
+  <string name="nb_visualizer_artwork">Album art background</string>
+  <string name="nb_visualizer_artwork_help">Show the album art behind fullscreen graphs.</string>
+  <string name="nb_visualizer_back_player">Back to player</string>
+  <string name="nb_visualizer_prev">Previous track</string>
+  <string name="nb_visualizer_next">Next track</string>
+  <string name="nb_visualizer_pause">Pause</string>
+  <string name="nb_visualizer_play">Play</string>
+  <string name="nb_visualizer_full_linear">Linear</string>
   <string name="nb_barras_espectrograma_e_escala">Bars, spectrogram and scale</string>
   <string name="nb_aparencia">Appearance</string>
+  <string name="nb_theme_custom_color">Custom color</string>
+  <string name="nb_theme_custom_help">Choose hue, saturation and brightness. Apply to use the color throughout NickBar.</string>
+  <string name="nb_theme_color_area">Saturation and brightness area</string>
+  <string name="nb_theme_hue">Hue</string>
+  <string name="nb_theme_contrast_help">Accent colors may be lightened automatically for readable controls.</string>
+  <string name="nb_theme_reset_purple">Original purple</string>
   <string name="nb_cores_wallpaper_e_opacidade">Colors, wallpaper and opacity</string>
   <string name="nb_importar_e_exportar_os_dados_do_nickbar">Import and export NickBar data</string>
   <string name="nb_configuracoes">Settings</string>
@@ -296,4 +311,11 @@
     <string name="nb_settings_import_help">Tap Import backup and select a NickBar JSON file. Its playlists are merged with your existing ones.</string>
     <string name="nb_settings_replaygain_help">Uses ReplayGain tags in your files to reduce differences in volume between tracks or albums.</string>
     <string name="nb_settings_timer_help">Pause playback after the chosen time or at the end of the current track.</string>
+  <string name="nb_tag_alternative">Alternative write (select file)</string>
+  <string name="nb_tag_alternative_hint">If normal saving fails, select the original file in the Android picker. A backup protects the edit.</string>
+  <string name="nb_tag_selection_mismatch">The selected file does not match the original track.</string>
+  <string name="nb_tag_stage_read">Could not read the file or prepare the temporary copy.</string>
+  <string name="nb_tag_stage_metadata">The format or existing tags could not be edited.</string>
+  <string name="nb_tag_stage_verify">Tag verification failed. The original was preserved.</string>
+  <string name="nb_tag_stage_write">Could not write through the file provider. Check permission or try alternative writing.</string>
 </resources>

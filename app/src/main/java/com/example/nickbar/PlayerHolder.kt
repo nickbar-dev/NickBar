@@ -17,6 +17,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 object PlayerHolder {
 
     val spectrum = SpectrumAudioProcessor()
+    internal val mixTone = MixAudioProcessor()
 
     /** true enquanto a tela "Tocando agora" (com o visualizador) está aberta. */
     @Volatile var visualizerShown = false
@@ -51,7 +52,7 @@ object PlayerHolder {
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink = DefaultAudioSink.Builder(context)
-                .setAudioProcessors(arrayOf(spectrum))
+                .setAudioProcessors(arrayOf(mixTone, spectrum))
                 .build()
         }
         val attrs = AudioAttributes.Builder()

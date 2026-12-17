@@ -19,6 +19,7 @@ internal data class QueueSnapshot(
     val positionMs: Long,
     val shuffle: Boolean,
     val repeat: Int,
+    val playlistId: String? = null,
 )
 
 internal data class SegmentLoop(val mediaId: String, val start: Long, val end: Long? = null)
@@ -53,9 +54,11 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
     val crossfadeEnabled = mutableStateOf(prefs.getBoolean("crossfade_enabled", false))
     val crossfadeSeconds = mutableIntStateOf(prefs.getInt("crossfade_seconds", 5).coerceIn(0, 20))
     private var mixPlaylistId: String? = null
+    // Observable so playlist rows update immediately after saving/removing a mix.
+    val mixRevision = mutableIntStateOf(0)
+
     private val crossfade = Crossfade(context.applicationContext, player, { from, to ->
-        val overrides = mixPlaylistId?.let { id -> prefs.getInt(mixKey(id, from.mediaId, to.mediaId), -1) } ?: -1
-        if (overrides >= 0) overrides else if (crossfadeEnabled.value) crossfadeSeconds.intValue else 0
+        resolveMix(mixPlaylistId, from.mediaId, to.mediaId)
     }, { timerUntilTrackEnd.value || loop.value?.end != null }, {
         loop.value?.end == null && (mixPlaylistId != null || crossfadeEnabled.value && crossfadeSeconds.intValue > 0)
     })
@@ -65,11 +68,46 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
     fun playlistTransition(id: String, from: Long, to: Long): Int =
         prefs.getInt(mixKey(id, from.toString(), to.toString()), -1)
 
-    fun setPlaylistTransition(id: String, from: Long, to: Long, seconds: Int) {
+    private fun readMix(key: String): MixPlan? = runCatching {
+        val json = org.json.JSONObject(prefs.getString("$key/visual", null) ?: return null)
+        MixPlan(json.getLong("length"), json.getLong("end"), json.getLong("cue"),
+            MixCurve.valueOf(json.getString("curve")),
+            runCatching { MixEq.valueOf(json.optString("eq")) }.getOrDefault(MixEq.NONE),
+            runCatching { MixFilter.valueOf(json.optString("filter")) }.getOrDefault(MixFilter.NONE),
+            json.optInt("outOctave", 0).coerceIn(-1, 1), json.optInt("inOctave", 0).coerceIn(-1, 1))
+    }.getOrNull()
+
+    fun playlistMix(id: String, from: Long, to: Long): MixPlan? =
+        readMix(mixKey(id, from.toString(), to.toString()))
+
+    /** The saved ordered pair is the source of truth, both in the list and player.
+     * A zero-length override explicitly suppresses the global crossfade.
+     */
+    fun savedPlaylistMix(id: String, from: Long, to: Long): MixPlan? =
+        playlistMix(id, from, to) ?: playlistTransition(id, from, to)
+            .takeIf { it >= 0 }?.let { MixPlan(it * 1000L) }
+
+    private fun resolveMix(id: String?, from: String, to: String): MixPlan {
+        val fromId = from.toLongOrNull()
+        val toId = to.toLongOrNull()
+        if (id != null && fromId != null && toId != null) {
+            // A custom transition remains active even with global crossfade off.
+            savedPlaylistMix(id, fromId, toId)?.let { return it }
+        }
+        return MixPlan(if (crossfadeEnabled.value) crossfadeSeconds.intValue * 1000L else 0L)
+    }
+
+    fun setPlaylistMix(id: String, from: Long, to: Long, plan: MixPlan?) {
         val key = mixKey(id, from.toString(), to.toString())
-        val edit = prefs.edit()
-        if (seconds < 0) edit.remove(key) else edit.putInt(key, seconds.coerceIn(0, 20))
+        val edit = prefs.edit().remove(key)
+        if (plan == null) edit.remove("$key/visual")
+        else edit.putString("$key/visual", org.json.JSONObject()
+            .put("length", plan.overlapMs).put("end", plan.endMs)
+            .put("cue", plan.incomingMs).put("curve", plan.curve.name)
+            .put("eq", plan.eq.name).put("filter", plan.filter.name)
+            .put("outOctave", plan.outOctave).put("inOctave", plan.inOctave).toString())
         edit.apply()
+        mixRevision.intValue++
         crossfade.restart()
     }
 
@@ -201,6 +239,7 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
         QueueSnapshot(
             queue, ids("original"), prefs.getInt("index", 0), prefs.getLong("position", 0L),
             prefs.getBoolean("shuffle", false), prefs.getInt("repeat", Player.REPEAT_MODE_OFF),
+            prefs.getString("mix_playlist", null),
         )
     }.getOrNull()
 
@@ -232,6 +271,7 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
             .putLong("position", player.currentPosition)
             .putBoolean("shuffle", PlayerHolder.shuffleOn)
             .putInt("repeat", player.repeatMode)
+            .putString("mix_playlist", mixPlaylistId)
             .apply()
     }
 

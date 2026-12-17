@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -28,7 +29,13 @@ import kotlin.math.max
 /** Analisador de espectro em barras, com "picos" que caem devagar. */
 @UnstableApi
 @Composable
-fun SpectrumBars(processor: SpectrumAudioProcessor, modifier: Modifier = Modifier) {
+fun SpectrumBars(
+    processor: SpectrumAudioProcessor, modifier: Modifier = Modifier, technical: Boolean = false,
+    immersive: Boolean = false, onInteraction: () -> Unit = {},
+) {
+    val currentInteraction by rememberUpdatedState(onInteraction)
+    // Immersive mode removes player UI, not the measurement scales.
+    val drawTechnical = technical
     val n = SpectrumAudioProcessor.BARS
     val levels = remember { FloatArray(n) }
     val peaks = remember { FloatArray(n) }
@@ -40,7 +47,7 @@ fun SpectrumBars(processor: SpectrumAudioProcessor, modifier: Modifier = Modifie
         Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     }
 
-    LaunchedEffect(processor) {
+    LaunchedEffect(processor, technical) {
         var last = 0L
         var lastFrameNs = 0L
         while (true) {
@@ -60,10 +67,14 @@ fun SpectrumBars(processor: SpectrumAudioProcessor, modifier: Modifier = Modifie
             }
             val fresh = nowNs - lastFrameNs < 150_000_000L
             showingLevels = fresh
-            val target = displayedFrame?.levels
+            val frame = displayedFrame
+            val target = frame?.levels
             var changed = false
             for (i in 0 until n) {
-                val t = if (fresh) target?.get(i) ?: 0f else 0f
+                val t = if (!fresh) 0f else if (technical) {
+                    // Uncompensated FFT magnitude, so the plotted height matches the dBFS axis.
+                    ((frame?.peakDbfs?.get(i) ?: -90f) / 90f + 1f).coerceIn(0f, 1f)
+                } else target?.get(i) ?: 0f
                 if (levels[i] > 0f || peaks[i] > 0f || t > 0f) changed = true
                 levels[i] = if (t > levels[i]) t else max(t, levels[i] - dt * 1.4f)
                 peaks[i] = if (levels[i] >= peaks[i]) levels[i] else max(0f, peaks[i] - dt * 0.35f)
@@ -72,33 +83,43 @@ fun SpectrumBars(processor: SpectrumAudioProcessor, modifier: Modifier = Modifie
         }
     }
 
-    fun barAt(x: Float, width: Int): Int =
-        if (width > 0) (x / width * n).toInt().coerceIn(0, n - 1) else -1
+    fun barAt(x: Float, width: Int, inset: Float): Int =
+        if (width > inset) ((x - inset) / (width - inset) * n).toInt().coerceIn(0, n - 1) else -1
 
     Canvas(
         modifier
-            .pointerInput(n) {
+            .pointerInput(n, technical, immersive) {
                 detectTapGestures { point ->
-                    val bar = barAt(point.x, size.width)
-                    selectedBar = if (selectedBar == bar) -1 else bar
+                    if (!immersive) {
+                        val bar = barAt(point.x, size.width, if (drawTechnical) 40.dp.toPx() else 0f)
+                        selectedBar = if (selectedBar == bar) -1 else bar
+                    }
+                    currentInteraction()
                 }
             }
-            .pointerInput(n) {
+            .pointerInput(n, technical, immersive) {
                 detectDragGestures(
-                    onDragStart = { point -> selectedBar = barAt(point.x, size.width) },
+                    onDragStart = { point ->
+                        if (!immersive) selectedBar = barAt(point.x, size.width, if (drawTechnical) 40.dp.toPx() else 0f)
+                        currentInteraction()
+                    },
                 ) { change, _ ->
                     change.consume()
-                    selectedBar = barAt(change.position.x, size.width)
+                    if (!immersive) selectedBar = barAt(change.position.x, size.width, if (drawTechnical) 40.dp.toPx() else 0f)
+                    currentInteraction()
                 }
             },
     ) {
         @Suppress("UNUSED_VARIABLE") val redraw = tick
-        val slot = size.width / n
-        val barW = slot * 0.7f
+        val graphLeft = if (technical) 40.dp.toPx() else 0f
+        val plotWidth = size.width - graphLeft
+        val slot = plotWidth / n
+        val barW = slot * if (technical) 0.78f else 0.7f
         textPaint.textSize = 10.sp.toPx()
         val lineHeight = textPaint.descent() - textPaint.ascent()
         val axisHeight = max(18.dp.toPx(), lineHeight + 6.dp.toPx())
-        val graphTop = if (selectedBar >= 0) axisHeight else 3.dp.toPx()
+        val margin = 3.dp.toPx()
+        val graphTop = if (selectedBar >= 0 || technical) axisHeight else margin
         val graphBottom = (size.height - axisHeight).coerceAtLeast(graphTop)
         val graphHeight = graphBottom - graphTop
         if (graphHeight <= 0f || slot <= 0f) return@Canvas
@@ -108,15 +129,31 @@ fun SpectrumBars(processor: SpectrumAudioProcessor, modifier: Modifier = Modifie
             endY = graphBottom,
         )
         val peakH = 2.dp.toPx()
-        if (selectedBar in 0 until n) {
+        if (drawTechnical) {
+            val canvas = drawContext.canvas.nativeCanvas
+            val grid = TextDim.copy(alpha = 0.25f)
+            textPaint.color = TextDim.toArgb()
+            // Keep measurement units visible even after the outer header hides.
+            canvas.drawText("dBFS", graphLeft / 2f, 2.dp.toPx() - textPaint.ascent(), textPaint)
+            for (db in 0 downTo -90 step 15) {
+                val y = graphTop + (-db / 90f) * graphHeight
+                drawLine(grid, Offset(graphLeft, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                canvas.drawText(db.toString(), graphLeft / 2f, y - (textPaint.ascent() + textPaint.descent()) / 2f, textPaint)
+            }
+            for (band in 0..n step 4) {
+                val x = graphLeft + slot * band
+                drawLine(grid, Offset(x, graphTop), Offset(x, graphBottom), strokeWidth = 0.6.dp.toPx())
+            }
+        }
+        if (!immersive && selectedBar in 0 until n) {
             drawRect(
                 Accent.copy(alpha = 0.18f),
-                topLeft = Offset(selectedBar * slot, graphTop),
+                topLeft = Offset(graphLeft + selectedBar * slot, graphTop),
                 size = Size(slot, graphHeight),
             )
         }
         for (i in 0 until n) {
-            val x = i * slot + (slot - barW) / 2f
+            val x = graphLeft + i * slot + (slot - barW) / 2f
             val h = levels[i] * graphHeight
             if (h > 0f) {
                 drawRect(brush, topLeft = Offset(x, graphBottom - h), size = Size(barW, h))
@@ -127,34 +164,36 @@ fun SpectrumBars(processor: SpectrumAudioProcessor, modifier: Modifier = Modifie
             }
         }
         val frame = displayedFrame
-        drawLine(TextDim.copy(alpha = 0.35f), Offset(0f, graphBottom), Offset(size.width, graphBottom))
+        drawLine(TextDim.copy(alpha = 0.35f), Offset(graphLeft, graphBottom), Offset(size.width, graphBottom))
         if (frame != null) {
             textPaint.color = TextMain.toArgb()
             val axis = drawContext.canvas.nativeCanvas
-            val edge = 6.dp.toPx()
+            val edge = graphLeft + 6.dp.toPx()
+            val rightEdge = 6.dp.toPx()
             val labelGap = 6.dp.toPx()
             val baseline = graphBottom + (axisHeight - textPaint.ascent() - textPaint.descent()) / 2f
             val lastLabel = "${SpectrumAudioProcessor.barFrequency(n - 0.5f, frame.sampleRate).roundToInt()} Hz"
-            val lastLabelStart = size.width - edge - textPaint.measureText(lastLabel)
-            val labelCount = (size.width / 56.dp.toPx()).toInt().coerceIn(2, 8)
+            val lastLabelStart = size.width - rightEdge - textPaint.measureText(lastLabel)
+            val labelCount = if (technical) (plotWidth / 64.dp.toPx()).toInt().coerceIn(2, 9)
+                else (size.width / 56.dp.toPx()).toInt().coerceIn(2, 8)
             var previousRight = edge - labelGap
             for (index in 0 until labelCount - 1) {
                 val bar = index * (n - 1) / (labelCount - 1)
                 val frequency = SpectrumAudioProcessor.barFrequency(bar + 0.5f, frame.sampleRate)
                 val label = "${frequency.roundToInt()} Hz"
                 val halfText = textPaint.measureText(label) / 2f
-                val x = ((bar + 0.5f) * slot).coerceAtLeast(edge + halfText)
+                val x = (graphLeft + (bar + 0.5f) * slot).coerceAtLeast(edge + halfText)
                 val right = x + halfText
-                if (right > size.width - edge) continue
-                if (index != 0 && (x - halfText < previousRight + labelGap || right + labelGap > lastLabelStart)) continue
+                if (right > size.width - rightEdge) continue
+                if ((technical || index != 0) && (x - halfText < previousRight + labelGap || right + labelGap > lastLabelStart)) continue
                 axis.drawText(label, x, baseline, textPaint)
                 previousRight = right
             }
             if (lastLabelStart >= previousRight + labelGap) {
-                axis.drawText(lastLabel, (lastLabelStart + size.width - edge) / 2f, baseline, textPaint)
+                axis.drawText(lastLabel, (lastLabelStart + size.width - rightEdge) / 2f, baseline, textPaint)
             }
 
-            if (selectedBar in 0 until n) {
+            if (!immersive && selectedBar in 0 until n) {
                 val binHz = frame.sampleRate.toFloat() / SpectrumAudioProcessor.FFT_SIZE
                 val lastBin = SpectrumAudioProcessor.FFT_SIZE / 2 - 1
                 val lowHz = SpectrumAudioProcessor.barFrequency(selectedBar.toFloat(), frame.sampleRate)

@@ -2,9 +2,28 @@ package com.example.nickbar
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -21,10 +40,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -41,8 +59,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -54,12 +72,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -116,6 +138,92 @@ fun Visualizer(vm: PlayerViewModel, modifier: Modifier = Modifier) {
 
 // ---------------------------------------------------------------- listas de músicas
 
+/** One clock per visible library list; lazy rows do not restart an animation when scrolled. */
+@Composable
+internal fun rememberLibraryEntrance(ready: Boolean = true): State<Float> {
+    val clock = remember { Animatable(0f) }
+    LaunchedEffect(ready) {
+        clock.snapTo(0f)
+        if (ready) clock.animateTo(1f, tween(560, easing = LinearEasing))
+    }
+    return clock.asState()
+}
+
+internal fun Modifier.libraryEntrance(progress: State<Float>, index: Int): Modifier = graphicsLayer {
+    val delay = index.coerceIn(0, 8) * .065f
+    val t = ((progress.value - delay) / (1f - delay)).coerceIn(0f, 1f)
+    val remaining = 1f - t
+    alpha = 1f - remaining * remaining * remaining
+    translationY = 14.dp.toPx() * (1f - alpha)
+}
+
+@Composable
+internal fun TrackSelectionIndicator(checked: Boolean) {
+    Box(Modifier.size(28.dp).semantics { semanticsSelected = checked }
+        .clip(CircleShape)
+        .background(if (checked) Accent else Color.Transparent)
+        .border(1.5.dp, if (checked) Accent else TextDim, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) PlayerIcon(Ico.CHECK, OnAccentColor, Modifier.size(17.dp))
+    }
+    Spacer(Modifier.width(12.dp))
+}
+
+private fun shareSelectedTracks(context: Context, tracks: List<Track>) {
+    val uris = ArrayList(tracks.map { it.uri }.distinct())
+    if (uris.isEmpty() || tracks.any { it.isOnline || it.uri.scheme != "content" }) {
+        Toast.makeText(context, ui(R.string.nb_selection_share_unavailable), Toast.LENGTH_SHORT).show()
+        return
+    }
+    try {
+        val send = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "audio/*"
+            if (uris.size == 1) putExtra(Intent.EXTRA_STREAM, uris.first())
+            else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            clipData = ClipData.newUri(context.contentResolver, "NickBar", uris.first()).apply {
+                uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+            }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(send, ui(R.string.nb_selection_share)))
+    } catch (_: RuntimeException) {
+        Toast.makeText(context, ui(R.string.nb_selection_share_unavailable), Toast.LENGTH_SHORT).show()
+    }
+}
+
+@Composable
+private fun SelectionActionBar(
+    count: Int, allSelected: Boolean, onCancel: () -> Unit, onSelectAll: () -> Unit,
+    onShare: () -> Unit, onAdd: () -> Unit, onDelete: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        val actions = listOf(
+            Triple(ui(R.string.nb_cancelar), onCancel, true),
+            Triple(ui(if (allSelected) R.string.nb_selection_clear_all else R.string.nb_selection_select_all), onSelectAll, true),
+            Triple(ui(R.string.nb_selection_add), onAdd, count > 0),
+            Triple(ui(R.string.nb_selection_share), onShare, count > 0),
+            Triple(ui(R.string.nb_excluir), onDelete, count > 0),
+        )
+        val rows = if (maxWidth >= 580.dp) listOf(actions) else listOf(actions.take(2), actions.drop(2))
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(ui(R.string.nb_queue_selected, count), color = TextDim, fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterHorizontally))
+            rows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (label, action, enabled) ->
+                        NbOutlinedButton(onClick = action, modifier = Modifier.weight(1f),
+                            enabled = enabled,
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 6.dp)) {
+                            Text(label, fontSize = 12.sp, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @UnstableApi
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -134,13 +242,13 @@ fun TrackRow(
         modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(NickDesign.control)
             .background(rowBackground)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selected != null) androidx.compose.material3.Checkbox(selected, onCheckedChange = null)
+        if (selected != null) TrackSelectionIndicator(selected)
         Cover(track, 52.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -215,42 +323,83 @@ fun TrackListView(
     onAddToPlaylist: (Track) -> Unit,
     playlistId: String? = null,
     showScrollbar: Boolean = false,
+    onEditTransition: ((Track, Track) -> Unit)? = null,
 ) {
     val playingId = vm.current?.id
+    val mixRevision = vm.playbackSettings.mixRevision.intValue
+    val transitions = remember(playlistId, list, mixRevision, onEditTransition != null) {
+        if (playlistId != null && onEditTransition != null) {
+            list.zipWithNext().mapNotNull { (from, to) ->
+                vm.playbackSettings.savedPlaylistMix(playlistId, from.id, to.id)?.let { from.id to it }
+            }.toMap()
+        } else emptyMap()
+    }
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val entrance = rememberLibraryEntrance(list.isNotEmpty())
+    var selecting by remember(playlistId) { mutableStateOf(false) }
     var selected by remember(playlistId) { mutableStateOf(emptySet<Long>()) }
-    fun toggle(id: Long) { selected = if (id in selected) selected - id else selected + id }
-    androidx.activity.compose.BackHandler(selected.isNotEmpty()) { selected = emptySet() }
+    var batchAdd by remember(playlistId) { mutableStateOf<List<Track>>(emptyList()) }
+    val visibleIds = remember(list) { list.mapTo(mutableSetOf()) { it.id } }
+    val selectedTracks = remember(list, selected) { list.filter { it.id in selected } }
+    LaunchedEffect(visibleIds) { selected = selected.intersect(visibleIds) }
+    if (batchAdd.isNotEmpty()) {
+        AddTracksToPlaylistDialog(vm, batchAdd, onDismiss = { batchAdd = emptyList() })
+    }
+    fun toggle(id: Long) {
+        if (!selecting) {
+            focusManager.clearFocus()
+            selecting = true
+        }
+        selected = if (id in selected) selected - id else selected + id
+    }
+    fun cancelSelection() { selecting = false; selected = emptySet() }
+    androidx.activity.compose.BackHandler(selecting) { cancelSelection() }
     Column(modifier) {
-        AnimatedVisibility(selected.isNotEmpty()) {
-            Row {
-                TextButton(onClick = { selected = emptySet() }) { Text(ui(R.string.nb_cancelar)) }
-                TextButton(enabled = selected.isNotEmpty(), onClick = {
-                    vm.deleteTargets = list.filter { it.id in selected }
-                    selected = emptySet()
-                }) {
-                    Text(ui(R.string.nb_excluir))
-                    Text(" (${selected.size})")
-                }
-            }
+        if (vm.shuffle && transitions.values.any { it.overlapMs > 0L }) {
+            Text(ui(R.string.nb_mix_shuffle_note), color = TextDim, fontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
         }
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             LazyColumn(Modifier.weight(1f).fillMaxSize(), state = listState) {
-                items(list, key = { it.id }) { t ->
-                    TrackRow(
-                        track = t,
-                        active = t.id == playingId,
-                        modifier = Modifier.animateItem(),
-                        onClick = { if (selected.isEmpty()) vm.playFrom(list, t, playlistId) else toggle(t.id) },
-                        onLongClick = { toggle(t.id) },
-                        selected = if (selected.isEmpty()) null else t.id in selected,
-                    ) { dismiss ->
-                        TrackActions(vm, t, onAddToPlaylist, dismiss)
-                        if (playlistId != null && vm.playlists.none { it.id == playlistId && it.smartRules != null }) {
-                            DropdownMenuItem(
-                                text = { Text(ui(R.string.nb_remover_desta_playlist)) },
-                                onClick = { dismiss(); vm.removeFromPlaylist(playlistId, t) },
-                            )
+                itemsIndexed(list, key = { _, track -> track.id }) { index, t ->
+                    Column(Modifier.animateItem().libraryEntrance(entrance, index)) {
+                        TrackRow(
+                            track = t,
+                            active = t.id == playingId,
+                            onClick = { if (!selecting) vm.playFrom(list, t, playlistId) else toggle(t.id) },
+                            onLongClick = { toggle(t.id) },
+                            selected = if (!selecting) null else t.id in selected,
+                        ) { dismiss ->
+                            TrackActions(vm, t, onAddToPlaylist, dismiss)
+                            if (playlistId != null && vm.playlists.none { it.id == playlistId && it.smartRules != null }) {
+                                DropdownMenuItem(
+                                    text = { Text(ui(R.string.nb_remover_desta_playlist)) },
+                                    onClick = { dismiss(); vm.removeFromPlaylist(playlistId, t) },
+                                )
+                            }
+                        }
+                        val next = list.getOrNull(index + 1)
+                        val mix = transitions[t.id]
+                        if (mix != null && next != null && !selecting && onEditTransition != null) {
+                            // This belongs to the ordered pair, never to the audio file.
+                            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, bottom = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(Modifier.width(2.dp).height(30.dp).background(Accent.copy(alpha = .55f), NickDesign.control))
+                                NbOutlinedButton(
+                                    onClick = { onEditTransition(t, next) },
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                ) {
+                                    Text(if (mix.overlapMs == 0L) ui(R.string.nb_mix_no_mix)
+                                         else ui(R.string.nb_mix_custom, mixTime(mix.overlapMs)),
+                                         fontSize = 12.sp, color = if (mix.overlapMs > 0) Accent else TextDim)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("›", color = Accent, fontSize = 16.sp)
+                                }
+                            }
                         }
                     }
                 }
@@ -258,6 +407,21 @@ fun TrackListView(
             if (showScrollbar && list.isNotEmpty() && (listState.canScrollForward || listState.canScrollBackward)) {
                 TrackScrollbar(listState, list.size)
             }
+        }
+        AnimatedVisibility(
+            visible = selecting,
+            enter = slideInVertically(tween(250)) { it } + expandVertically(tween(250), expandFrom = Alignment.Bottom) + fadeIn(tween(180)),
+            exit = slideOutVertically(tween(180)) { it } + shrinkVertically(tween(180), shrinkTowards = Alignment.Bottom) + fadeOut(tween(150)),
+        ) {
+            SelectionActionBar(
+                count = selectedTracks.size,
+                allSelected = selectedTracks.size == list.size,
+                onCancel = { cancelSelection() },
+                onSelectAll = { selected = if (selectedTracks.size == list.size) emptySet() else visibleIds },
+                onShare = { shareSelectedTracks(context, selectedTracks) },
+                onAdd = { batchAdd = selectedTracks },
+                onDelete = { vm.deleteTargets = selectedTracks; cancelSelection() },
+            )
         }
     }
 }
@@ -280,10 +444,11 @@ fun GroupList(groups: List<Group>, onOpen: (Group) -> Unit) {
         Hint(ui(R.string.nb_nada_encontrado))
         return
     }
+    val entrance = rememberLibraryEntrance()
     ScrollableLibraryList(Modifier.fillMaxSize()) {
-        items(groups, key = { it.key }) { g ->
+        itemsIndexed(groups, key = { _, g -> g.key }) { index, g ->
             Row(
-                Modifier.animateItem()
+                Modifier.animateItem().libraryEntrance(entrance, index)
                     .fillMaxWidth()
                     .clickable { onOpen(g) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -330,7 +495,13 @@ fun DetailScreen(vm: PlayerViewModel, d: Detail, onBack: () -> Unit, onAdd: (Tra
     }
     var mixing by rememberSaveable { mutableStateOf(false) }
     if (mixing && playlist != null) {
-        PlaylistTransitions(playlist, tracks, vm.playbackSettings) { mixing = false }
+        PlaylistTransitions(playlist, tracks, vm.playbackSettings,
+            onEdit = { from, to ->
+                mixing = false
+                vm.openMixEditor(playlist.id, from, to)
+            },
+            close = { mixing = false },
+        )
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -348,7 +519,7 @@ fun DetailScreen(vm: PlayerViewModel, d: Detail, onBack: () -> Unit, onAdd: (Tra
                 )
             }
             if (tracks.isNotEmpty()) {
-                TextButton(onClick = { vm.playFrom(tracks, tracks.first(), d.playlistId) }) {
+                NbTextButton(onClick = { vm.playFrom(tracks, tracks.first(), d.playlistId) }) {
                     Text(ui(R.string.nb_tocar_tudo), color = Accent)
                 }
             }
@@ -365,10 +536,15 @@ fun DetailScreen(vm: PlayerViewModel, d: Detail, onBack: () -> Unit, onAdd: (Tra
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                Column {
-                    TextButton(onClick = { editing = true }) { Text(ui(R.string.nb_editar_playlist)) }
-                    if (playlist.smartRules == null && playlist.id != FAVORITES_ID && tracks.size >= 2) {
-                        TextButton(onClick = { mixing = true }) { Text(ui(R.string.nb_transicoes)) }
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NbTextButton(onClick = { editing = true }, modifier = Modifier.weight(1f)) {
+                    Text(ui(R.string.nb_editar_playlist), textAlign = TextAlign.Center)
+                }
+                if (playlist.smartRules == null && playlist.id != FAVORITES_ID && tracks.size >= 2) {
+                    NbTextButton(onClick = { mixing = true }, modifier = Modifier.weight(1f)) {
+                        Text(ui(R.string.nb_transicoes), textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -376,7 +552,12 @@ fun DetailScreen(vm: PlayerViewModel, d: Detail, onBack: () -> Unit, onAdd: (Tra
         if (tracks.isEmpty()) {
             Hint(ui(R.string.nb_nenhuma_musica_aqui_ainda))
         } else {
-            TrackListView(vm, tracks, Modifier.fillMaxSize(), onAdd, d.playlistId)
+            val editTransition: ((Track, Track) -> Unit)? =
+                if (playlist != null && playlist.smartRules == null && playlist.id != FAVORITES_ID) {
+                    { from, to -> vm.openMixEditor(playlist.id, from, to) }
+                } else null
+            TrackListView(vm, tracks, Modifier.fillMaxSize(), onAdd, d.playlistId,
+                onEditTransition = editTransition)
         }
     }
 }
@@ -386,6 +567,7 @@ fun DetailScreen(vm: PlayerViewModel, d: Detail, onBack: () -> Unit, onAdd: (Tra
 @UnstableApi
 @Composable
 fun PlaylistsScreen(vm: PlayerViewModel, onOpenMostPlayed: () -> Unit, onOpen: (Playlist) -> Unit) {
+    val entrance = rememberLibraryEntrance()
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
     val editing = vm.playlists.firstOrNull { it.id == editId }
     if (editing != null) {
@@ -397,19 +579,16 @@ fun PlaylistsScreen(vm: PlayerViewModel, onOpenMostPlayed: () -> Unit, onOpen: (
         PlaylistEditor(vm, smart = true, dismiss = { creatingSmart = false })
     }
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().clickable { creating = true }.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(PanelHi),
-                contentAlignment = Alignment.Center,
-            ) { Text("+", fontSize = 30.sp, color = Accent) }
-            Spacer(Modifier.width(12.dp))
-            Text(ui(R.string.nb_nova_playlist), color = Accent, fontWeight = FontWeight.SemiBold)
-        }
-        TextButton(onClick = { creatingSmart = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
-            Text(ui(R.string.nb_smart_new))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            NbButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) {
+                PlayerIcon(Ico.PLUS, OnAccent, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(ui(R.string.nb_nova_playlist), fontWeight = FontWeight.SemiBold)
+            }
+            NbTextButton(onClick = { creatingSmart = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(ui(R.string.nb_smart_new))
+            }
         }
         if (vm.playlists.isEmpty()) {
             Hint(ui(R.string.nb_nenhuma_playlist_ainda_crie_uma_acima_ou_use_o_menu_de_uma_musica_adic))
@@ -417,7 +596,7 @@ fun PlaylistsScreen(vm: PlayerViewModel, onOpenMostPlayed: () -> Unit, onOpen: (
         ScrollableLibraryList(Modifier.weight(1f).fillMaxWidth()) {
             item(key = "most-played") {
                 Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onOpenMostPlayed)
+                    Modifier.libraryEntrance(entrance, 0).fillMaxWidth().clickable(onClick = onOpenMostPlayed)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -430,10 +609,10 @@ fun PlaylistsScreen(vm: PlayerViewModel, onOpenMostPlayed: () -> Unit, onOpen: (
                     Text("›", color = Accent, fontSize = 24.sp, modifier = Modifier.padding(horizontal = 8.dp))
                 }
             }
-            items(vm.playlists, key = { it.id }) { p ->
+            itemsIndexed(vm.playlists, key = { _, p -> p.id }) { index, p ->
                 var menu by remember(p.id) { mutableStateOf(false) }
                 Row(
-                    Modifier.animateItem().fillMaxWidth().clickable { onOpen(p) }
+                    Modifier.animateItem().libraryEntrance(entrance, index + 1).fillMaxWidth().clickable { onOpen(p) }
                         .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -480,26 +659,31 @@ fun PlaylistsScreen(vm: PlayerViewModel, onOpenMostPlayed: () -> Unit, onOpen: (
 
 @Composable
 fun AddToPlaylistDialog(vm: PlayerViewModel, track: Track, onDismiss: () -> Unit) {
+    AddTracksToPlaylistDialog(vm, listOf(track), onDismiss)
+}
+
+@Composable
+private fun AddTracksToPlaylistDialog(vm: PlayerViewModel, tracks: List<Track>, onDismiss: () -> Unit) {
     var creating by rememberSaveable { mutableStateOf(false) }
     if (creating) {
-        PlaylistEditor(vm, initialTracks = listOf(track.id), dismiss = onDismiss)
+        PlaylistEditor(vm, initialTracks = tracks.map(Track::id), dismiss = onDismiss)
         return
     }
     NickBarDialog(
         onDismissRequest = onDismiss,
         title = { Text(ui(R.string.nb_adicionar_a_playlist)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                TextButton(onClick = { creating = true }) { Text(ui(R.string.nb_nova_playlist_plus), color = Accent) }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                NbTextButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) { Text(ui(R.string.nb_nova_playlist_plus), color = Accent) }
                 vm.playlists.filter { it.smartRules == null }.forEach { p ->
-                    TextButton(onClick = { vm.addToPlaylist(p.id, track); onDismiss() }) {
+                    NbTextButton(onClick = { vm.addToPlaylist(p.id, tracks); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
                         Text(p.name, color = TextMain)
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(ui(R.string.nb_fechar)) } },
+        dismissButton = { NbTextButton(onClick = onDismiss) { Text(ui(R.string.nb_fechar)) } },
         containerColor = PanelHi,
     )
 }
@@ -556,7 +740,22 @@ fun MiniPlayer(vm: PlayerViewModel, onOpen: () -> Unit) {
 
 /** Barra de progresso própria: só pede o pulo quando o dedo solta (não engasga o áudio). */
 @Composable
-fun SeekBar(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modifier) {
+fun SeekBar(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modifier, playing: Boolean = false) {
+    val currentSeek by rememberUpdatedState(onSeek)
+    val amplitude by animateFloatAsState(if (playing) 1f else 0f, tween(550), label = "seekWave")
+    var phase by remember { mutableStateOf(0f) }
+    val moving = playing || amplitude > 0.001f
+    LaunchedEffect(moving) {
+        if (!moving) return@LaunchedEffect
+        var previous = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { now ->
+                val seconds = ((now - previous) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                phase = (phase + seconds * 7f * amplitude) % (2f * Math.PI.toFloat())
+                previous = now
+            }
+        }
+    }
     var drag by remember { mutableStateOf<Float?>(null) }
     val shown = (drag ?: progress).coerceIn(0f, 1f)
     Canvas(
@@ -564,13 +763,13 @@ fun SeekBar(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modif
             .fillMaxWidth()
             .height(32.dp)
             .pointerInput(Unit) {
-                detectTapGestures { o -> onSeek((o.x / size.width).coerceIn(0f, 1f)) }
+                detectTapGestures { o -> currentSeek((o.x / size.width).coerceIn(0f, 1f)) }
             }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { o -> drag = (o.x / size.width).coerceIn(0f, 1f) },
                     onDragEnd = {
-                        drag?.let { onSeek(it) }
+                        drag?.let { currentSeek(it) }
                         drag = null
                     },
                     onDragCancel = { drag = null },
@@ -583,7 +782,22 @@ fun SeekBar(progress: Float, onSeek: (Float) -> Unit, modifier: Modifier = Modif
         val h = 4.dp.toPx()
         val cy = size.height / 2f
         drawRoundRect(PanelHi, Offset(0f, cy - h / 2f), Size(size.width, h), CornerRadius(h / 2f))
-        drawRoundRect(Accent, Offset(0f, cy - h / 2f), Size(size.width * shown, h), CornerRadius(h / 2f))
+        val end = size.width * shown
+        if (end > 0f) {
+            val wave = Path()
+            val wavelength = 32.dp.toPx()
+            val step = 2.dp.toPx()
+            fun y(x: Float): Float {
+                val edge = minOf(1f, x / 10.dp.toPx(), (end - x) / 10.dp.toPx()).coerceAtLeast(0f)
+                return cy + kotlin.math.sin(x / wavelength * 2f * Math.PI.toFloat() - phase) *
+                    3.dp.toPx() * amplitude * edge
+            }
+            wave.moveTo(0f, cy)
+            var x = step
+            while (x < end) { wave.lineTo(x, y(x)); x += step }
+            wave.lineTo(end, cy)
+            drawPath(wave, Accent, style = Stroke(width = h, cap = StrokeCap.Round))
+        }
         drawCircle(Accent, 7.dp.toPx(), Offset(size.width * shown, cy))
     }
 }
@@ -596,6 +810,39 @@ fun NowPlayingScreen(
     onClose: () -> Unit,
     onQueue: () -> Unit,
     onAddToPlaylist: (Track) -> Unit,
+) {
+    var showDedicatedVisualizer by rememberSaveable { mutableStateOf(false) }
+    var displayedDedicated by remember { mutableStateOf(showDedicatedVisualizer) }
+    val opacity = remember { Animatable(1f) }
+    LaunchedEffect(showDedicatedVisualizer) {
+        // Fade out, swap, fade in: only one graph consumes the FFT queues.
+        if (displayedDedicated != showDedicatedVisualizer) {
+            opacity.animateTo(0f, tween(110))
+            displayedDedicated = showDedicatedVisualizer
+        }
+        opacity.animateTo(1f, tween(200))
+    }
+    Box(Modifier.fillMaxSize().background(Bg)) {
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            alpha = opacity.value
+            scaleX = .985f + .015f * opacity.value
+            scaleY = .985f + .015f * opacity.value
+        }) {
+            if (displayedDedicated) {
+                DedicatedVisualizerScreen(vm, onClose = { showDedicatedVisualizer = false })
+            } else {
+                NowPlayingContent(vm, onClose, onQueue, onAddToPlaylist,
+                    onExpandVisualizer = { showDedicatedVisualizer = true })
+            }
+        }
+    }
+}
+
+@UnstableApi
+@Composable
+private fun NowPlayingContent(
+    vm: PlayerViewModel, onClose: () -> Unit, onQueue: () -> Unit,
+    onAddToPlaylist: (Track) -> Unit, onExpandVisualizer: () -> Unit,
 ) {
     var showLyrics by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
@@ -615,15 +862,15 @@ fun NowPlayingScreen(
 
     val t = vm.current
     val dur = (vm.onlineDurationMs.takeIf { it > 0 } ?: t?.durationMs ?: 0L).coerceAtLeast(1L)
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     Column(
         Modifier
             .fillMaxSize()
             .background(Bg)
             .themeBackdrop(visible = !showLyrics)
             .pointerInput(Unit) { detectTapGestures { } }   // não deixa toques passarem pra lista de trás
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp),
+            .safeDrawingPadding()
+            .padding(horizontal = if (landscape) 12.dp else 20.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Ico.DOWN, onClose)
@@ -643,6 +890,10 @@ fun NowPlayingScreen(
             if (t != null) {
                 TrackMenuButton { dismiss ->
                     DropdownMenuItem(
+                        text = { Text(ui(R.string.nb_visualizer_fullscreen)) },
+                        onClick = { dismiss(); onExpandVisualizer() },
+                    )
+                    DropdownMenuItem(
                         text = { Text(ui(R.string.nb_equalizador)) },
                         onClick = { dismiss(); showEqualizer = true },
                     )
@@ -657,26 +908,36 @@ fun NowPlayingScreen(
 
         val visualizerHeight = if (vm.visualizer == Viz.SPECTROGRAM) 118.dp else 100.dp
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            if (maxWidth > maxHeight && maxWidth >= 520.dp) {
-                val artworkSize = (maxHeight - 105.dp).coerceIn(88.dp, 320.dp)
-                val graphHeight = (maxHeight - 154.dp).coerceIn(64.dp, 320.dp)
-                Row(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        PlayerArtwork(vm, t, artworkSize)
-                        PlayerTrackDetails(vm, t)
+            if (maxWidth > maxHeight && maxWidth >= 480.dp) {
+                // Measure fixed controls first, then give the cover and spectrum the
+                // remaining height. No page-level vertical scrolling in landscape.
+                Row(Modifier.fillMaxSize().padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f),
+                            contentAlignment = Alignment.Center) {
+                            val side = minOf(maxWidth, maxHeight, 320.dp)
+                            if (side > 0.dp) PlayerArtwork(vm, t, side)
+                        }
+                        PlayerTrackDetails(vm, t, compact = true)
                     }
-                    Column(Modifier.weight(1.45f)) {
-                        if (showVisualizer) Visualizer(vm, Modifier.fillMaxWidth().height(graphHeight))
-                        PlayerTransport(vm, dur) { showSpeed = true }
+                    Column(Modifier.weight(1.35f).fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                        if (showVisualizer) {
+                            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                                if (maxHeight >= 44.dp) {
+                                    ExpandableVisualizer(vm, Modifier.fillMaxSize()) { onExpandVisualizer() }
+                                }
+                            }
+                        }
+                        PlayerTransport(vm, dur, compact = true) { showSpeed = true }
                     }
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    if (showVisualizer) Visualizer(vm, Modifier.fillMaxWidth().height(visualizerHeight))
+                    if (showVisualizer) ExpandableVisualizer(vm, Modifier.fillMaxWidth().height(visualizerHeight)) {
+                        onExpandVisualizer()
+                    }
                     BoxWithConstraints(
                         Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center,
@@ -748,13 +1009,13 @@ private fun PlayerArtwork(vm: PlayerViewModel, t: Track?, side: androidx.compose
 
 @UnstableApi
 @Composable
-private fun PlayerTrackDetails(vm: PlayerViewModel, t: Track?) {
+private fun PlayerTrackDetails(vm: PlayerViewModel, t: Track?, compact: Boolean = false) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Text(
             t?.title ?: "—",
-            color = TextMain, fontSize = 22.sp, fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 44.dp),
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            color = TextMain, fontSize = if (compact) 17.sp else 22.sp, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = if (t != null && !t.isOnline) 44.dp else 4.dp),
+            maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis,
         )
         if (t != null && !t.isOnline) {
             val favorite = vm.isFavorite(t)
@@ -773,7 +1034,7 @@ private fun PlayerTrackDetails(vm: PlayerViewModel, t: Track?) {
     if (t != null) {
         Text(
             t.artist + if (t.album.isNotBlank()) "  ·  ${t.album}" else "",
-            color = TextDim, fontSize = 14.sp,
+            color = TextDim, fontSize = if (compact) 12.sp else 14.sp,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
@@ -798,14 +1059,14 @@ private fun PlayerTrackDetails(vm: PlayerViewModel, t: Track?) {
                 }
             }
         } else {
-            key(t.uri) { PlayerAudioInfo(vm, t) }
+            key(t.uri) { PlayerAudioInfo(vm, t, compact) }
         }
     }
 }
 
 @UnstableApi
 @Composable
-private fun PlayerAudioInfo(vm: PlayerViewModel, track: Track) {
+private fun PlayerAudioInfo(vm: PlayerViewModel, track: Track, compact: Boolean = false) {
     val measuredKbps by rememberPlaybackBitrate(vm, track)
     val baseTempo by rememberPlaybackTempo(vm.player, track)
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
@@ -822,18 +1083,19 @@ private fun PlayerAudioInfo(vm: PlayerViewModel, track: Track) {
     ).joinToString("  |  ")
     Text(
         line,
-        color = Accent, fontSize = 12.sp,
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        color = Accent, fontSize = if (compact) 11.sp else 12.sp,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = if (compact) 2.dp else 6.dp),
     )
 }
 
 @UnstableApi
 @Composable
-private fun PlayerTransport(vm: PlayerViewModel, dur: Long, onSpeed: () -> Unit) {
-    Spacer(Modifier.height(8.dp))
+private fun PlayerTransport(vm: PlayerViewModel, dur: Long, compact: Boolean = false, onSpeed: () -> Unit) {
+    Spacer(Modifier.height(if (compact) 0.dp else 8.dp))
     SeekBar(
         progress = vm.positionMs.toFloat() / dur,
         onSeek = { vm.seekTo((it * dur).toLong()) },
+        playing = vm.isPlaying,
         modifier = Modifier.padding(horizontal = 8.dp),
     )
     Row(
@@ -841,7 +1103,7 @@ private fun PlayerTransport(vm: PlayerViewModel, dur: Long, onSpeed: () -> Unit)
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(fmtTime(vm.positionMs), color = TextDim, fontSize = 12.sp, modifier = Modifier.weight(1f))
-        TextButton(
+        NbTextButton(
             onClick = onSpeed,
             modifier = Modifier.semantics { contentDescription = ui(R.string.nb_velocidade_da_reproducao) },
         ) { Text(speedLabel(vm.speedStep), color = Accent, fontSize = 13.sp) }
@@ -852,7 +1114,7 @@ private fun PlayerTransport(vm: PlayerViewModel, dur: Long, onSpeed: () -> Unit)
     }
 
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
+        Modifier.fillMaxWidth().padding(top = if (compact) 2.dp else 8.dp, bottom = if (compact) 2.dp else 20.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -863,16 +1125,16 @@ private fun PlayerTransport(vm: PlayerViewModel, dur: Long, onSpeed: () -> Unit)
             state = if (vm.shuffle) ui(R.string.nb_ligada) else ui(R.string.nb_desligada),
             onClick = vm::toggleShuffle,
         )
-        IconBtn(Ico.PREV, vm::previous, iconSize = 30.dp, boxSize = 52.dp)
+        IconBtn(Ico.PREV, vm::previous, iconSize = 30.dp, boxSize = if (compact) 48.dp else 52.dp)
         Box(
-            Modifier.size(68.dp).clip(CircleShape).background(Accent).clickable(onClick = vm::togglePlay),
+            Modifier.size(if (compact) 52.dp else 68.dp).clip(CircleShape).background(Accent).clickable(onClick = vm::togglePlay),
             contentAlignment = Alignment.Center,
         ) {
             Crossfade(targetState = vm.isPlaying || vm.buffering, animationSpec = tween(140), label = "playPause") { playing ->
                 PlayerIcon(if (playing) Ico.PAUSE else Ico.PLAY, OnAccent, Modifier.size(32.dp))
             }
         }
-        IconBtn(Ico.NEXT, vm::next, iconSize = 30.dp, boxSize = 52.dp)
+        IconBtn(Ico.NEXT, vm::next, iconSize = 30.dp, boxSize = if (compact) 48.dp else 52.dp)
         PlaybackModeButton(
             icon = Ico.REPEAT,
             label = ui(R.string.nb_repeticao),
@@ -910,9 +1172,9 @@ private fun SpeedDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(enabled = speed > 10, onClick = { speed-- }) { Text("−0,05") }
+                    NbTextButton(enabled = speed > 10, onClick = { speed-- }) { Text("−0,05") }
                     Text(speedLabel(speed), color = Accent, fontWeight = FontWeight.Bold)
-                    TextButton(enabled = speed < 40, onClick = { speed++ }) { Text("+0,05") }
+                    NbTextButton(enabled = speed < 40, onClick = { speed++ }) { Text("+0,05") }
                 }
                 Slider(
                     value = speed.toFloat(),
@@ -933,11 +1195,11 @@ private fun SpeedDialog(
                         },
                     )
                 }
-                TextButton(onClick = { speed = 20 }) { Text(ui(R.string.nb_voltar_a_1)) }
+                NbTextButton(onClick = { speed = 20 }) { Text(ui(R.string.nb_voltar_a_1)) }
             }
         },
-        confirmButton = { TextButton(onClick = { onApply(speed, followPitch) }) { Text(ui(R.string.nb_aplicar)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(ui(R.string.nb_cancelar)) } },
+        confirmButton = { NbTextButton(onClick = { onApply(speed, followPitch) }) { Text(ui(R.string.nb_aplicar)) } },
+        dismissButton = { NbTextButton(onClick = onDismiss) { Text(ui(R.string.nb_cancelar)) } },
     )
 }
 

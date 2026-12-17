@@ -15,15 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -122,18 +119,18 @@ internal fun RankingAccountSettings(active: Boolean) {
                     if (RankingAccount.deletionPending) RankingNotice(ui(R.string.nb_rank_pending_delete))
                 }
             }
-            TextButton(onClick = { RankingAccount.signOut(); message = null }, enabled = !busy) {
+            NbTextButton(onClick = { RankingAccount.signOut(); message = null }, enabled = !busy) {
                 Text(ui(R.string.nb_rank_sign_out))
             }
-            TextButton(onClick = { confirmation = true }, enabled = !busy) {
+            NbTextButton(onClick = { confirmation = true }, enabled = !busy) {
                 Text(ui(R.string.nb_rank_delete), color = MaterialTheme.colorScheme.error)
             }
         } else {
-            Button(
+            NbButton(
                 onClick = { message = null; RankingAccount.beginSignIn(context) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !RankingAccount.signingIn && !busy,
-                shape = RoundedCornerShape(16.dp),
+                shape = NickDesign.control,
                 colors = ButtonDefaults.buttonColors(containerColor = DiscordBlue, contentColor = Color.White),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -154,12 +151,12 @@ internal fun RankingAccountSettings(active: Boolean) {
     }
 
     if (confirmation) {
-        AlertDialog(
+        NickBarDialog(
             onDismissRequest = { confirmation = false },
             title = { Text(ui(R.string.nb_rank_delete)) },
             text = { Text(ui(R.string.nb_rank_delete_confirm)) },
             confirmButton = {
-                TextButton(onClick = {
+                NbTextButton(onClick = {
                     confirmation = false
                     busy = true
                     message = null
@@ -178,7 +175,7 @@ internal fun RankingAccountSettings(active: Boolean) {
                 }) { Text(ui(R.string.nb_rank_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmation = false }) { Text(ui(R.string.nb_rank_cancel)) }
+                NbTextButton(onClick = { confirmation = false }) { Text(ui(R.string.nb_rank_cancel)) }
             },
         )
     }
@@ -186,7 +183,7 @@ internal fun RankingAccountSettings(active: Boolean) {
 
 @Composable
 private fun RankingNotice(text: String) {
-    Surface(shape = RoundedCornerShape(14.dp), color = PanelHi) {
+    Surface(shape = NickDesign.card, color = PanelHi) {
         Text(text, Modifier.fillMaxWidth().padding(14.dp), color = TextMain, style = MaterialTheme.typography.bodySmall)
     }
 }

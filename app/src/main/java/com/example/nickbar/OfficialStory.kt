@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,16 +24,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -302,7 +308,7 @@ internal fun OfficialStoryButton(seen: Boolean, summary: OfficialStorySummary?, 
     ) {
         Box(
             Modifier.size(34.dp).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
-                .border(2.dp, if (seen) Color.Gray else Color(0xFFAE7AF5), CircleShape),
+                .border(2.dp, if (seen) TextDim else Accent, CircleShape),
         )
         OfficialStoryAvatar(summary, Modifier.size(28.dp))
     }
@@ -310,6 +316,7 @@ internal fun OfficialStoryButton(seen: Boolean, summary: OfficialStorySummary?, 
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun OfficialStoryViewer(
     story: OfficialStory,
     origin: Offset,
@@ -550,7 +557,7 @@ internal fun OfficialStoryViewer(
                                     modifier = Modifier.weight(1f, fill = false))
                                 if (story.summary.official) {
                                     Text("DEV", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.background(Color(0xFF623B8C), RoundedCornerShape(5.dp))
+                                        modifier = Modifier.background(PanelHi, RoundedCornerShape(5.dp))
                                             .padding(horizontal = 4.dp, vertical = 1.dp))
                                 }
                             }
@@ -581,15 +588,11 @@ internal fun OfficialStoryViewer(
                             val more = ui(R.string.nb_story_options)
                             IconBtn(Ico.MORE, { if (!removing) menu = true },
                                 modifier = Modifier.semantics { contentDescription = more })
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            NickBarMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (canReport) DropdownMenuItem(
                                     text = { Text(ui(if (reported) R.string.nb_story_reported else R.string.nb_story_report)) },
                                     enabled = !reported,
                                     onClick = { menu = false; showReport = true },
-                                )
-                                if (onRemoved != null && reviewToken == null) DropdownMenuItem(
-                                    text = { Text(ui(R.string.nb_story_view_likes)) },
-                                    onClick = { menu = false; showLikes = true },
                                 )
                                 if (onRemoved != null) DropdownMenuItem(
                                     text = { Text(ui(R.string.nb_story_remove)) },
@@ -605,17 +608,51 @@ internal fun OfficialStoryViewer(
             }
             AnimatedVisibility(
                 visible = !hideControls && signedIn,
-                modifier = Modifier.align(Alignment.BottomEnd),
+                modifier = Modifier.align(Alignment.BottomCenter),
                 enter = fadeIn(tween(140)), exit = fadeOut(tween(110)),
             ) {
+                val density = LocalDensity.current
+                val composeBottom = WindowInsets.navigationBarsIgnoringVisibility
+                    .union(WindowInsets.systemGestures).asPaddingValues().calculateBottomPadding()
+                val rootInsets = androidx.core.view.ViewCompat.getRootWindowInsets(view)
+                val nativeBottom = rootInsets?.getInsetsIgnoringVisibility(
+                    WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.systemGestures(),
+                )?.bottom ?: 0
+                val nativeDp = with(density) { nativeBottom.toDp() }
+                // Dialogs can report zero Compose insets during the bar transition.
+                val bottom = maxOf(composeBottom, nativeDp, if (rootInsets == null) 48.dp else 24.dp)
                 Row(
-                    Modifier.safeDrawingPadding().padding(horizontal = 14.dp, vertical = 10.dp),
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottom + 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    if (onRemoved != null && reviewToken == null) {
+                        val likesLabel = ui(R.string.nb_story_view_likes)
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.46f))
+                                .clickable(enabled = !switching && !removing, role = Role.Button, onClickLabel = likesLabel) {
+                                    showLikes = true
+                                }.semantics { contentDescription = likesLabel },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Canvas(Modifier.size(24.dp)) {
+                                val w = size.width
+                                val h = size.height
+                                val eye = Path().apply {
+                                    moveTo(w * .08f, h * .5f)
+                                    quadraticBezierTo(w * .5f, h * .02f, w * .92f, h * .5f)
+                                    quadraticBezierTo(w * .5f, h * .98f, w * .08f, h * .5f)
+                                    close()
+                                }
+                                drawPath(eye, Color.White, style = Stroke(width = 1.8.dp.toPx()))
+                                drawCircle(Color.White, radius = w * .12f, style = Stroke(width = 1.6.dp.toPx()))
+                            }
+                        }
+                    }
+                    if (!likeError) Box(Modifier.weight(1f))
                     if (likeError) {
                         Text(ui(R.string.nb_story_likes_error), color = Color.White, fontSize = 12.sp,
-                            modifier = Modifier.background(Color.Black.copy(alpha = 0.68f), RoundedCornerShape(10.dp))
+                            modifier = Modifier.weight(1f).background(Color.Black.copy(alpha = 0.68f), RoundedCornerShape(10.dp))
                                 .padding(horizontal = 10.dp, vertical = 6.dp))
                     }
                     val label = ui(if (liked) R.string.nb_story_unlike else R.string.nb_story_like)
@@ -652,15 +689,15 @@ internal fun OfficialStoryViewer(
         StoryLikesDialog(story.id) { showLikes = false }
     }
     if (confirmRemove && onRemoved != null) {
-        AlertDialog(
+        NickBarDialog(
             onDismissRequest = { if (!removing) confirmRemove = false },
             title = { Text(ui(R.string.nb_story_remove)) },
             text = { Text(ui(if (failedRemoval) R.string.nb_story_remove_error else R.string.nb_story_remove_confirm)) },
             dismissButton = {
-                TextButton(onClick = { confirmRemove = false }, enabled = !removing) { Text(ui(R.string.nb_cancelar)) }
+                NbTextButton(onClick = { confirmRemove = false }, enabled = !removing) { Text(ui(R.string.nb_cancelar)) }
             },
             confirmButton = {
-                FilledTonalButton(onClick = {
+                NbTonalButton(onClick = {
                     removing = true
                     failedRemoval = false
                     scope.launch {
@@ -704,7 +741,7 @@ private fun StoryLikesDialog(id: String, onClose: () -> Unit) {
             loading = false
         }
     }
-    AlertDialog(
+    NickBarDialog(
         onDismissRequest = onClose,
         title = { Text(ui(R.string.nb_story_view_likes)) },
         text = {
@@ -715,12 +752,12 @@ private fun StoryLikesDialog(id: String, onClose: () -> Unit) {
                 if (!loading && !failed && names.isEmpty()) item { Text(ui(R.string.nb_story_likes_empty)) }
                 if (failed) item { Text(ui(R.string.nb_story_likes_error)) }
                 if (!loading && (failed || more)) item {
-                    TextButton(onClick = { request++ }) {
+                    NbTextButton(onClick = { request++ }) {
                         Text(ui(if (failed) R.string.nb_story_likes_retry else R.string.nb_story_likes_more))
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text(ui(R.string.nb_fechar)) } },
+        confirmButton = { NbTextButton(onClick = onClose) { Text(ui(R.string.nb_fechar)) } },
     )
 }

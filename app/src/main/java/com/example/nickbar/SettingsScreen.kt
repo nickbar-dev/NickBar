@@ -33,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -89,7 +90,7 @@ internal fun SettingsScreen(
                 Text(
                     ui(section?.titleRes ?: R.string.nb_configuracoes),
                     modifier = Modifier.padding(start = 8.dp),
-                    color = TextMain, fontWeight = FontWeight.Bold, fontSize = 24.sp,
+                    color = TextMain, fontWeight = FontWeight.Bold, fontSize = 22.sp,
                 )
             }
             HorizontalDivider(color = PanelHi)
@@ -101,14 +102,14 @@ internal fun SettingsScreen(
             ) { currentSection ->
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                        .padding(horizontal = NickDesign.page, vertical = NickDesign.page),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     currentSection?.introRes?.let { SettingsHint(ui(it)) }
                     when (currentSection) {
                         null -> for (entry in SettingsSection.entries) {
                             Row(
-                                Modifier.fillMaxWidth().clickable { section = entry }.padding(vertical = 12.dp),
+                                Modifier.fillMaxWidth().clip(NickDesign.card).background(Panel).clickable { section = entry }.padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
@@ -117,7 +118,6 @@ internal fun SettingsScreen(
                                 }
                                 Text("›", color = Accent, fontSize = 22.sp, modifier = Modifier.padding(start = 12.dp))
                             }
-                            HorizontalDivider(color = PanelHi)
                         }
                         SettingsSection.LIBRARY -> LibrarySettings(
                             vm, audioGranted, onPickFolder, onPickLyricsFolder, onRequestAudio,
@@ -162,23 +162,21 @@ internal fun SettingsScreen(
                             VisualizerChoices(vm.visualizer, vm::changeVisualizer)
 
                             SettingsDivider()
+                            SettingsLabel(ui(R.string.nb_visualizer_fullscreen))
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(ui(R.string.nb_visualizer_artwork), color = TextMain, modifier = Modifier.weight(1f))
+                                Switch(checked = vm.dedicatedVisualizerArtwork, onCheckedChange = vm::changeDedicatedVisualizerArtwork)
+                            }
+                            SettingsHint(ui(R.string.nb_visualizer_artwork_help))
+                            SettingsDivider()
                             SettingsLabel(ui(R.string.nb_escala_do_espectrograma))
                             SettingsHint(ui(R.string.nb_settings_scale_help))
                             SettingsChoice(ui(R.string.nb_logaritmica), vm.logScale) { vm.changeLogScale(true) }
                             SettingsChoice(ui(R.string.nb_visualizer_linear), !vm.logScale) { vm.changeLogScale(false) }
                         }
                         SettingsSection.APPEARANCE -> {
-                            NickTheme.entries.filter { it != NickTheme.WALLPAPER }.chunked(2).forEach { pair ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    pair.forEach { theme ->
-                                        FilterChip(selected = NickThemeStore.selected.value == theme,
-                                            onClick = { NickThemeStore.choose(context, theme) },
-                                            label = { Text(localizedLabel(theme.label), color = theme.accent) },
-                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = PanelHi, containerColor = Panel))
-                                    }
-                                }
-                            }
+                            ThemeColorPicker()
                             SettingsDivider()
                             Row(
                                 Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -389,6 +387,11 @@ private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier.heightIn(min = NickDesign.touch),
+        shape = NickDesign.control,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = PanelHi, containerColor = Panel,
+            selectedLabelColor = TextMain, labelColor = TextDim,
+        ),
     )
 }

@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,9 +82,20 @@ internal fun StudioScreen(active: Boolean, onClose: () -> Unit, onExported: () -
             selectionNumber++
         }
     }
+    val palette = JSONObject().apply {
+        put("card", Panel.cssColor(alpha = "db"))
+        put("glow", Accent.cssColor(alpha = "28"))
+        put("border", Accent.cssColor(alpha = "33"))
+        put("line", PanelHi.cssColor())
+        put("text", TextMain.cssColor())
+        put("muted", TextDim.cssColor())
+        put("accent", Accent.cssColor())
+        put("on-accent", OnAccentColor.cssColor())
+    }.toString()
     val page = remember(context, pageAttempt) {
         StudioPage(
             context.applicationContext,
+            initialPalette = palette,
             pick = {
                 try {
                     picker.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -102,16 +112,6 @@ internal fun StudioScreen(active: Boolean, onClose: () -> Unit, onExported: () -
             onRendererFailed = { rendererFailed = true },
         )
     }
-    val palette = JSONObject().apply {
-        put("card", Panel.cssColor(alpha = "db"))
-        put("glow", Accent.cssColor(alpha = "28"))
-        put("border", Accent.cssColor(alpha = "33"))
-        put("line", PanelHi.cssColor())
-        put("text", TextMain.cssColor())
-        put("muted", TextDim.cssColor())
-        put("accent", Accent.cssColor())
-        put("on-accent", OnAccentColor.cssColor())
-    }.toString()
     val scrollSize = with(LocalDensity.current) { 4.dp.roundToPx().coerceAtLeast(2) }
     val scrollColor = Accent.toArgb()
     val scrollTrackColor = PanelHi.toArgb()
@@ -148,7 +148,7 @@ internal fun StudioScreen(active: Boolean, onClose: () -> Unit, onExported: () -
             Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                 Column(
                     Modifier.widthIn(max = 420.dp).fillMaxWidth()
-                        .background(Panel, RoundedCornerShape(20.dp)).padding(24.dp),
+                        .background(Panel, NickDesign.card).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -160,12 +160,12 @@ internal fun StudioScreen(active: Boolean, onClose: () -> Unit, onExported: () -
                         textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    Button(
+                    NbButton(
                         onClick = {
                             selectedUri = null
                             pageAttempt++
                         },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = NickDesign.control,
                         colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccentColor),
                     ) {
                         Text(ui(R.string.nb_studio_reopen))
@@ -212,6 +212,7 @@ private data class StudioSource(val uri: Uri, val name: String, val mime: String
 
 private class StudioPage(
     private val context: Context,
+    initialPalette: String,
     private val pick: () -> Boolean,
     private val onSaved: () -> Unit,
     private val onRendererFailed: () -> Unit,
@@ -220,7 +221,7 @@ private class StudioPage(
     private val export = StudioWavExport(context.contentResolver)
     private var view: WebView? = null
     private var initialized = false
-    private var palette = "{}"
+    @Volatile private var palette = initialPalette
     private var readError = false
     @Volatile private var source: StudioSource? = null
 
@@ -233,6 +234,9 @@ private class StudioPage(
         web.scrollBarStyle = View.SCROLLBARS_INSIDE_INSET
         web.settings.apply {
             javaScriptEnabled = true
+            // Local assets are served in-process; never reuse a stylesheet
+            // generated for a previous accent color from the WebView cache.
+            cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
             allowFileAccess = false
             allowContentAccess = false
             mediaPlaybackRequiresUserGesture = false
@@ -309,7 +313,18 @@ private class StudioPage(
             else -> return missing()
         }
         val asset = context.assets.open("studio${url.path}")
-        return WebResourceResponse(mime, "UTF-8", asset)
+        // Serve the current palette with the very first stylesheet, before the
+        // WebView can paint the default purple values. Keep the existing CSP.
+        val stream = if (url.path == "/studio.css") {
+            val colors = JSONObject(palette)
+            val allowed = listOf("card", "glow", "border", "line", "text", "muted", "accent", "on-accent")
+            val hex = Regex("^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
+            val overrides = allowed.mapNotNull { name ->
+                colors.optString(name).takeIf { hex.matches(it) }?.let { "--$name:$it;" }
+            }.joinToString("", prefix = "\n:root{", postfix = "}\n")
+            java.io.SequenceInputStream(asset, ByteArrayInputStream(overrides.toByteArray(Charsets.UTF_8)))
+        } else asset
+        return WebResourceResponse(mime, "UTF-8", stream)
     }
 
     private fun missing() = WebResourceResponse(

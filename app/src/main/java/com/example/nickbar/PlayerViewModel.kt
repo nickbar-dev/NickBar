@@ -43,7 +43,7 @@ internal fun alphabeticalKey(track: Track, mode: SortMode): String = fold(
 
 /** Item da fila com título, artista, capa e os dados técnicos (usados na notificação e no Discord). */
 @UnstableApi
-private fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
+internal fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
     .setUri(uri)
     .setMediaId(mediaId)
     .setMediaMetadata(
@@ -68,6 +68,23 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val spectrum = PlayerHolder.spectrum
     val player: ExoPlayer = PlayerHolder.player(app)
     internal val playbackSettings = PlayerHolder.playbackPreferences
+    internal var mixEditorSession by mutableStateOf<MixEditorSession?>(null)
+        private set
+
+    internal fun openMixEditor(playlistId: String, from: Track, to: Track) {
+        mixEditorSession = MixEditorSession(playlistId, from, to,
+            playbackSettings.playlistMix(playlistId, from.id, to.id),
+            playbackSettings.playlistTransition(playlistId, from.id, to.id)
+                .takeIf { it >= 0 } ?: playbackSettings.crossfadeSeconds.intValue)
+    }
+
+    internal fun closeMixEditor() { mixEditorSession = null }
+
+    internal fun saveMixEditor(plan: MixPlan?) {
+        val session = mixEditorSession ?: return
+        playbackSettings.setPlaylistMix(session.playlistId, session.from.id, session.to.id, plan)
+        closeMixEditor()
+    }
     private var pendingResume = if (player.mediaItemCount == 0) playbackSettings.restore() else null
 
     // Conectar um controller é o que "acorda" o PlaybackService (notificação e segundo plano)
@@ -129,7 +146,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    internal fun saveTags(track: Track, edit: AudioTagEdit) {
+    internal fun saveTags(track: Track, edit: AudioTagEdit, writeUri: android.net.Uri = track.uri) {
         if (savingTags) return
         savingTags = true
         tagError = null
@@ -139,7 +156,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val shouldResume = editingCurrent && player.playWhenReady
             if (editingCurrent) player.stop()
             try {
-                val size = withContext(Dispatchers.IO) { AudioTagWriter.save(context, track, edit) }
+                val size = withContext(Dispatchers.IO) { AudioTagWriter.save(context, track, edit, writeUri) }
                 val updated = track.copy(
                     title = edit.title,
                     artist = edit.artist.ifBlank { "Artista desconhecido" },
@@ -182,6 +199,18 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 throw error
             } catch (error: AudioTagRecoveryException) {
                 tagError = ui(R.string.nb_tag_recovery, error.backup.absolutePath)
+            } catch (_: AudioTagSelectionException) {
+                tagError = ui(R.string.nb_tag_selection_mismatch)
+            } catch (error: AudioTagStageException) {
+                android.util.Log.w("NickBarTags", "Falha na etapa ${error.stage}", error)
+                val message = when (error.stage) {
+                    "read" -> R.string.nb_tag_stage_read
+                    "metadata" -> R.string.nb_tag_stage_metadata
+                    "verify" -> R.string.nb_tag_stage_verify
+                    "selection" -> R.string.nb_tag_selection_mismatch
+                    else -> R.string.nb_tag_stage_write
+                }
+                tagError = ui(message)
             } catch (_: SecurityException) {
                 tagError = ui(R.string.nb_tag_no_access)
             } catch (error: Exception) {
@@ -233,6 +262,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     )
         private set
     var logScale by mutableStateOf(playbackPrefs.getBoolean("visualizer_log_scale", spectrum.logScale))
+        private set
+    var dedicatedVisualizerArtwork by mutableStateOf(playbackPrefs.getBoolean("dedicated_visualizer_artwork", false))
         private set
     var vizDelayMs by mutableIntStateOf(spectrum.delayMs); private set
     var bluetoothOutput by mutableStateOf(false); private set
@@ -495,6 +526,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         currentIndex = target
         positionMs = position
         player.pause()
+        playbackSettings.usePlaylistMix(snapshot.playlistId?.takeIf { id -> playlists.any { it.id == id } })
         player.setMediaItems(queue.map { it.toMediaItem() }, target, position)
         player.repeatMode = snapshot.repeat.coerceIn(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL)
         player.prepare()
@@ -757,9 +789,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun addToPlaylist(id: String, track: Track) = savePlaylists(
+    fun addToPlaylist(id: String, track: Track) = addToPlaylist(id, listOf(track))
+
+    fun addToPlaylist(id: String, tracks: List<Track>) = savePlaylists(
         playlists.map { p ->
-            if (p.id == id && p.smartRules == null && track.id !in p.trackIds) p.copy(trackIds = p.trackIds + track.id) else p
+            if (p.id == id && p.smartRules == null)
+                p.copy(trackIds = (p.trackIds + tracks.map(Track::id)).distinct()) else p
         }
     )
 
@@ -776,6 +811,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- visualizador ----------
+
+    fun changeDedicatedVisualizerArtwork(value: Boolean) {
+        dedicatedVisualizerArtwork = value
+        playbackPrefs.edit().putBoolean("dedicated_visualizer_artwork", value).apply()
+    }
 
     fun changeVisualizerEnabled(enabled: Boolean) {
         visualizerEnabled = enabled
