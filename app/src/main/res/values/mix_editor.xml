@@ -48,11 +48,11 @@
     <string name="nb_mix_snap">Alinhar às batidas</string>
     <string name="nb_mix_show_fine">Ajustes finos e duração</string>
     <string name="nb_mix_hide_fine">Ocultar ajustes finos</string>
-    <string name="nb_mix_tempo_note">Os BPMs são diferentes. O encaixe alinha os pontos iniciais, sem alterar a velocidade.</string>
+    <string name="nb_mix_tempo_note">Os BPMs ainda são diferentes. Ajuste a velocidade ou sincronize as faixas.</string>
     <string name="nb_mix_octave_note">Corrija o BPM pela metade ou pelo dobro quando a análise confundir subdivisões. Não altera a velocidade da música.</string>
     <string name="nb_mix_suggest">Sugerir mistura</string>
     <string name="nb_mix_suggest_applied">Mistura sugerida aplicada · %1$s</string>
-    <string name="nb_mix_suggest_grid">Batidas aproximadas alinhadas no início da mistura. As velocidades originais foram mantidas.</string>
+    <string name="nb_mix_suggest_grid">Batidas aproximadas alinhadas no início da mistura. Os ajustes de velocidade foram mantidos.</string>
     <string name="nb_mix_suggest_standard">Mistura de volume sem alinhamento automático de batidas.</string>
     <string name="nb_mix_shuffle_note">A reprodução aleatória pode mudar a ordem das faixas e pular mixagens salvas.</string>
     <string name="nb_mix_show_overview">Mostrar faixas completas</string>

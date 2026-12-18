@@ -74,7 +74,12 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
             MixCurve.valueOf(json.getString("curve")),
             runCatching { MixEq.valueOf(json.optString("eq")) }.getOrDefault(MixEq.NONE),
             runCatching { MixFilter.valueOf(json.optString("filter")) }.getOrDefault(MixFilter.NONE),
-            json.optInt("outOctave", 0).coerceIn(-1, 1), json.optInt("inOctave", 0).coerceIn(-1, 1))
+            json.optInt("outOctave", 0).coerceIn(-1, 1), json.optInt("inOctave", 0).coerceIn(-1, 1),
+            mixRate(json.optDouble("outRate", 1.0).toFloat()), mixRate(json.optDouble("inRate", 1.0).toFloat()),
+            json.optBoolean("preservePitch", true),
+            runCatching { MixEffect.valueOf(json.optString("effect")) }.getOrDefault(MixEffect.NONE),
+            runCatching { MixLoop.valueOf(json.optString("loop")) }.getOrDefault(MixLoop.NONE),
+            mixValidBeat(json.optLong("outBeatMs", 0L)), mixValidBeat(json.optLong("inBeatMs", 0L)))
     }.getOrNull()
 
     fun playlistMix(id: String, from: Long, to: Long): MixPlan? =
@@ -105,7 +110,11 @@ internal class PlaybackPreferences(context: Context, private val player: ExoPlay
             .put("length", plan.overlapMs).put("end", plan.endMs)
             .put("cue", plan.incomingMs).put("curve", plan.curve.name)
             .put("eq", plan.eq.name).put("filter", plan.filter.name)
-            .put("outOctave", plan.outOctave).put("inOctave", plan.inOctave).toString())
+            .put("outOctave", plan.outOctave).put("inOctave", plan.inOctave)
+            .put("outRate", plan.outRate.toDouble()).put("inRate", plan.inRate.toDouble())
+            .put("preservePitch", plan.preservePitch)
+            .put("effect", plan.effect.name).put("loop", plan.loop.name)
+            .put("outBeatMs", plan.outBeatMs).put("inBeatMs", plan.inBeatMs).toString())
         edit.apply()
         mixRevision.intValue++
         crossfade.restart()

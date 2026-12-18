@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_mix_tempo_controls">Vitesse du mix</string>
+    <string name="nb_mix_sync_tempo">Synchroniser les BPM</string>
+    <string name="nb_mix_sync_unavailable">Synchronisation indisponible : BPM inconnu ou écart hors de la plage autorisée.</string>
+    <string name="nb_mix_original_tempo">Vitesse originale</string>
+    <string name="nb_mix_keep_pitch">Préserver la hauteur tonale</string>
+    <string name="nb_mix_tempo_return_note">La vitesse est appliquée pendant la transition et revient à la normale après le mix.</string>
+</resources>

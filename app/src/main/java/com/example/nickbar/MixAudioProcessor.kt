@@ -25,6 +25,11 @@ internal class MixAudioProcessor : BaseAudioProcessor() {
     private var hpState = FloatArray(2)
     private var current = MixTone.NEUTRAL
     private var active = false
+    private var echoBuffer = FloatArray(0)
+    private var echoCursor = 0
+    private var echoFrames = 0
+    private var pulsePhase = 0.0
+    private var echoWasActive = false
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding !in listOf(C.ENCODING_PCM_16BIT, C.ENCODING_PCM_24BIT, C.ENCODING_PCM_FLOAT))
@@ -41,6 +46,11 @@ internal class MixAudioProcessor : BaseAudioProcessor() {
         lowState.fill(0f); midState.fill(0f); lpState.fill(0f); hpState.fill(0f)
         current = target
         active = false
+        echoBuffer = FloatArray(0)
+        echoCursor = 0
+        echoFrames = 0
+        pulsePhase = 0.0
+        echoWasActive = false
     }
 
     private fun coeff(hz: Float): Float = (1.0 - exp(-2.0 * Math.PI *
@@ -69,6 +79,12 @@ internal class MixAudioProcessor : BaseAudioProcessor() {
         val next = target
         if (next == MixTone.NEUTRAL && current == MixTone.NEUTRAL) {
             active = false
+            if (echoWasActive) {
+                echoBuffer.fill(0f)
+                echoWasActive = false
+                echoCursor = 0
+            }
+            pulsePhase = 0.0
             out.put(inputBuffer)
             out.flip()
             return
@@ -76,6 +92,27 @@ internal class MixAudioProcessor : BaseAudioProcessor() {
         val view = inputBuffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         val bps = when (encoding) { C.ENCODING_PCM_16BIT -> 2; C.ENCODING_PCM_24BIT -> 3; else -> 4 }
         val frames = bytes / (bps * channels)
+        val echoEnabled = next.echoWet > 0f || current.echoWet > 0f
+        val pulseEnabled = next.pulseDepth > 0f || current.pulseDepth > 0f
+        if (echoEnabled) {
+            val delayMs = if (next.echoWet > 0f) next.echoDelayMs else current.echoDelayMs
+            val delayFrames = (rate.toLong() * delayMs.coerceIn(80L, 600L) / 1000L).toInt().coerceAtLeast(1)
+            // Allocate only while the echo is used; cap memory for unusual channel counts.
+            if (delayFrames != echoFrames || echoBuffer.size != delayFrames * channels) {
+                val count = delayFrames.toLong() * channels
+                echoFrames = if (count in 1L..2_000_000L) delayFrames else 0
+                echoBuffer = FloatArray(echoFrames * channels)
+                echoCursor = 0
+            }
+            echoWasActive = true
+        } else if (echoWasActive) {
+            echoBuffer.fill(0f)
+            echoCursor = 0
+            echoWasActive = false
+        }
+        val pulseMs = if (next.pulseDepth > 0f) next.pulsePeriodMs else current.pulsePeriodMs
+        val pulseStep = 1000.0 / (rate * pulseMs.coerceIn(90L, 900L).toDouble())
+        if (!pulseEnabled) pulsePhase = 0.0
         val lowC = coeff(180f); val highC = coeff(2500f)
         // Ramp coefficients between buffers, preventing clicks while automation changes.
         val oldLp = coeff(current.lp); val newLp = coeff(next.lp)
@@ -93,6 +130,10 @@ internal class MixAudioProcessor : BaseAudioProcessor() {
             val hc = oldHp + (newHp - oldHp) * t
             val lw = oldLPWet + (newLPWet - oldLPWet) * t
             val hw = oldHPWet + (newHPWet - oldHPWet) * t
+            val wet = current.echoWet + (next.echoWet - current.echoWet) * t
+            val depth = current.pulseDepth + (next.pulseDepth - current.pulseDepth) * t
+            // Triangular rhythmic attenuation avoids hard discontinuities.
+            val pulseGain = if (pulseEnabled) (1f - depth * (1.0 - kotlin.math.abs(2.0 * pulsePhase - 1.0)).toFloat()) else 1f
             for (ch in 0 until channels) {
                 val x = read(view).let { if (it.isFinite()) it else 0f }
                 if (!active && f == 0) {
@@ -105,7 +146,19 @@ internal class MixAudioProcessor : BaseAudioProcessor() {
                 lpState[ch] += lc * (eq - lpState[ch])
                 val filtered = eq + (lpState[ch] - eq) * lw
                 hpState[ch] += hc * (filtered - hpState[ch])
-                write(out, filtered - hpState[ch] * hw)
+                var processed = filtered - hpState[ch] * hw
+                if (echoEnabled && echoFrames > 0) {
+                    val index = echoCursor * channels + ch
+                    val delayed = echoBuffer[index]
+                    echoBuffer[index] = (processed + delayed * .35f).coerceIn(-1f, 1f)
+                    processed = processed * (1f - wet * .40f) + delayed * wet * .60f
+                }
+                write(out, processed * pulseGain)
+            }
+            if (echoEnabled && echoFrames > 0) echoCursor = (echoCursor + 1) % echoFrames
+            if (pulseEnabled) {
+                pulsePhase += pulseStep
+                if (pulsePhase >= 1.0) pulsePhase -= 1.0
             }
         }
         active = true

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_mix_fast_out">Gradual entry, quick exit</string>
+    <string name="nb_mix_bar_fade_cut">Last-bar fade-in, final cut</string>
+    <string name="nb_mix_bar_overlap_cut">Last-bar overlap, final cut</string>
+    <string name="nb_mix_effects">Effects</string>
+    <string name="nb_mix_loop">Loop</string>
+    <string name="nb_mix_echo_out">Outgoing echo</string>
+    <string name="nb_mix_echo_in">Incoming echo</string>
+    <string name="nb_mix_pulse_out">Outgoing pulse</string>
+    <string name="nb_mix_pulse_in">Incoming pulse</string>
+    <string name="nb_mix_loop_beat">1 beat</string>
+    <string name="nb_mix_loop_two_beats">2 beats</string>
+    <string name="nb_mix_loop_bar">1 bar</string>
+    <string name="nb_mix_loop_second">1 second</string>
+    <string name="nb_mix_loop_two_seconds">2 seconds</string>
+    <string name="nb_mix_loop_help">Repeats the initial segment of the incoming track once, then continues the track.</string>
+    <string name="nb_mix_fx_bpm_note">Beat and bar options require BPM. Timed loops and effects also work without BPM.</string>
+    <string name="nb_mix_fx_length_warning">Increase the overlap or choose a shorter curve or loop.</string>
+</resources>

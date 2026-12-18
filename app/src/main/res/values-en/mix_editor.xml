@@ -48,11 +48,11 @@
     <string name="nb_mix_snap">Snap to beats</string>
     <string name="nb_mix_show_fine">Fine adjustments and duration</string>
     <string name="nb_mix_hide_fine">Hide fine adjustments</string>
-    <string name="nb_mix_tempo_note">The BPMs differ. Snapping aligns the starting points without changing speed.</string>
+    <string name="nb_mix_tempo_note">The BPMs still differ. Adjust speed or sync the tracks.</string>
     <string name="nb_mix_octave_note">Halve or double the estimated BPM if subdivisions are mistaken. Does not change playback speed.</string>
     <string name="nb_mix_suggest">Suggest mix</string>
     <string name="nb_mix_suggest_applied">Suggested mix applied · %1$s</string>
-    <string name="nb_mix_suggest_grid">Estimated beats aligned at the start of the mix. Original playback speeds are unchanged.</string>
+    <string name="nb_mix_suggest_grid">Estimated beats aligned at the start of the mix. Speed settings are unchanged.</string>
     <string name="nb_mix_suggest_standard">Volume blend without automatic beat alignment.</string>
     <string name="nb_mix_shuffle_note">Shuffle may change the track order and skip saved mixes.</string>
     <string name="nb_mix_show_overview">Show full tracks</string>

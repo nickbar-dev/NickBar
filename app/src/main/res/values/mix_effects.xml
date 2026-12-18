@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_mix_fast_out">Entrada gradual, saída rápida</string>
+    <string name="nb_mix_bar_fade_cut">Entrada gradual no último compasso, corte final</string>
+    <string name="nb_mix_bar_overlap_cut">Sobreposição no último compasso, corte final</string>
+    <string name="nb_mix_effects">Efeitos</string>
+    <string name="nb_mix_loop">Loop</string>
+    <string name="nb_mix_echo_out">Eco na saída</string>
+    <string name="nb_mix_echo_in">Eco na entrada</string>
+    <string name="nb_mix_pulse_out">Pulsação na saída</string>
+    <string name="nb_mix_pulse_in">Pulsação na entrada</string>
+    <string name="nb_mix_loop_beat">1 batida</string>
+    <string name="nb_mix_loop_two_beats">2 batidas</string>
+    <string name="nb_mix_loop_bar">1 compasso</string>
+    <string name="nb_mix_loop_second">1 segundo</string>
+    <string name="nb_mix_loop_two_seconds">2 segundos</string>
+    <string name="nb_mix_loop_help">Repete uma vez o trecho inicial da faixa de entrada e depois continua a música.</string>
+    <string name="nb_mix_fx_bpm_note">Opções em batidas ou compassos precisam de BPM. Loops em segundos e efeitos também funcionam sem BPM.</string>
+    <string name="nb_mix_fx_length_warning">Aumente a sobreposição ou selecione uma curva ou loop mais curto.</string>
+</resources>

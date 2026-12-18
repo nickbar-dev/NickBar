@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_mix_tempo_controls">Mixing speed</string>
+    <string name="nb_mix_sync_tempo">Sync BPM</string>
+    <string name="nb_mix_sync_unavailable">Sync unavailable: unknown BPM or tempo difference outside the supported range.</string>
+    <string name="nb_mix_original_tempo">Original speed</string>
+    <string name="nb_mix_keep_pitch">Preserve pitch</string>
+    <string name="nb_mix_tempo_return_note">Speed applies during the transition and returns to normal after the mix.</string>
+</resources>

@@ -48,11 +48,11 @@
     <string name="nb_mix_snap">Aligner sur les temps</string>
     <string name="nb_mix_show_fine">Réglages fins et durée</string>
     <string name="nb_mix_hide_fine">Masquer les réglages fins</string>
-    <string name="nb_mix_tempo_note">Les BPM diffèrent. L’alignement ajuste les points de départ sans modifier la vitesse.</string>
+    <string name="nb_mix_tempo_note">Les BPM diffèrent encore. Ajustez la vitesse ou synchronisez les titres.</string>
     <string name="nb_mix_octave_note">Divisez ou doublez le BPM estimé si les subdivisions sont confondues. Ne modifie pas la vitesse.</string>
     <string name="nb_mix_suggest">Proposer un mix</string>
     <string name="nb_mix_suggest_applied">Mix proposé appliqué · %1$s</string>
-    <string name="nb_mix_suggest_grid">Battements estimés alignés au début du mix. Les vitesses originales sont conservées.</string>
+    <string name="nb_mix_suggest_grid">Battements estimés alignés au début du mix. Les réglages de vitesse sont conservés.</string>
     <string name="nb_mix_suggest_standard">Mix de volume sans alignement automatique des battements.</string>
     <string name="nb_mix_shuffle_note">La lecture aléatoire peut modifier l’ordre des titres et ignorer des mix enregistrés.</string>
     <string name="nb_mix_show_overview">Afficher les pistes complètes</string>

@@ -49,8 +49,8 @@ android {
         applicationId = "com.example.nickbar"
         minSdk = 30
         targetSdk = 35
-        versionCode = 20300
-        versionName = "0.2.3"
+        versionCode = 20400
+        versionName = "0.2.4"
         buildConfigField("String", "SOUNDCLOUD_URL", "\"$soundCloudUrl\"")
         buildConfigField("boolean", "GITHUB_UPDATES", githubUpdates.toString())
         buildConfigField("String", "STORIES_URL", "\"$storiesUrl\"")

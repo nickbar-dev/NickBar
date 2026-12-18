@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nb_mix_fast_out">Entrée progressive, sortie rapide</string>
+    <string name="nb_mix_bar_fade_cut">Entrée progressive sur la dernière mesure, coupe finale</string>
+    <string name="nb_mix_bar_overlap_cut">Superposition sur la dernière mesure, coupe finale</string>
+    <string name="nb_mix_effects">Effets</string>
+    <string name="nb_mix_loop">Boucle</string>
+    <string name="nb_mix_echo_out">Écho en sortie</string>
+    <string name="nb_mix_echo_in">Écho en entrée</string>
+    <string name="nb_mix_pulse_out">Pulsation en sortie</string>
+    <string name="nb_mix_pulse_in">Pulsation en entrée</string>
+    <string name="nb_mix_loop_beat">1 temps</string>
+    <string name="nb_mix_loop_two_beats">2 temps</string>
+    <string name="nb_mix_loop_bar">1 mesure</string>
+    <string name="nb_mix_loop_second">1 seconde</string>
+    <string name="nb_mix_loop_two_seconds">2 secondes</string>
+    <string name="nb_mix_loop_help">Répète une fois le début du titre entrant, puis poursuit la lecture.</string>
+    <string name="nb_mix_fx_bpm_note">Les options en temps ou en mesures nécessitent un BPM. Les boucles en secondes et les effets fonctionnent aussi sans BPM.</string>
+    <string name="nb_mix_fx_length_warning">Augmentez la superposition ou choisissez une courbe ou une boucle plus courte.</string>
+</resources>
