@@ -88,6 +88,21 @@ Na tela de letras, use **Editar letra** para colar um texto ou importar um arqui
 
 O NickBar tem [autorização do LRCLIB para integrar a API](https://lrclib.net/developers/authorizations/BHdlGWuV4ql8EGqyBbvs6FLAB9Ar-m-jyTqfqosgSak). Os direitos sobre as letras seguem as permissões de cada conteúdo. O crédito e o documento público também estão em **Configurações → Sobre o NickBar**.
 
+## Segurança e transparência
+
+O NickBar é um projeto de código aberto que disponibiliza seu código-fonte para inspeção e verificação independente.
+
+Como parte do compromisso com a segurança dos usuários, as distribuições para Windows são submetidas a análises pelo VirusTotal.
+
+Os relatórios individuais podem ser consultados nas notas de cada lançamento.
+
+- [Lançamentos e relatórios de segurança](https://github.com/nickbar-dev/NickBar/releases)
+- [Código-fonte](https://github.com/nickbar-dev/NickBar)
+- [Reportar problemas de segurança](https://github.com/nickbar-dev/NickBar/security)
+
+> [!TIP]
+> Baixe o NickBar exclusivamente por meio do site oficial ou do repositório oficial no GitHub.
+
 ## Estrutura do repositório
 
 | Diretório | Conteúdo |
