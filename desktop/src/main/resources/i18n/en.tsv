@@ -1,0 +1,480 @@
+ Criar playlist	 Create playlist
+ reproduções	 plays
+ · já adicionada	 · already added
+24 horas	24 hours
+A capa só será modificada ao salvar.	Artwork is only changed when saved.
+A duração não comporta essa configuração.	The duration cannot accommodate these settings.
+A escuta conta após 30 segundos ou metade da faixa, se for mais curta. Nenhum dado local é enviado automaticamente.	A play counts after 30 seconds or half the track if shorter. Local data is never sent automatically.
+A fila está vazia. Adicione faixas pelo menu da biblioteca.	The queue is empty. Add tracks from the library menu.
+A onda acompanha o estado de reprodução.	The wave follows playback state.
+A seguir · {0}	Up next · {0}
+Abre a última música pausada na posição salva.	Opens the last song paused at the saved position.
+Abrir	Open
+Abrir fila	Open queue
+Abrir pasta	Open folder
+Abrir release	Open release
+Abrir tela cheia em	Open fullscreen in
+Adapta fundo, letras, controles, visualizador e equalizador à paleta do álbum. Somente no player em tela cheia.	Adapts background, lyrics, controls, visualizer and equalizer to album colors. Fullscreen player only.
+Adicionadas nos últimos dias (0 = todas)	Added in the last N days (0 = all)
+Adicionar	Add
+Adicionar aos favoritos	Add to favorites
+Adicionar músicas	Add songs
+Adicionar músicas à playlist	Add songs to playlist
+Adicionar à fila	Add to queue
+Adicionar à playlist	Add to playlist
+Agora	Now
+Aguardando autorização no navegador…	Waiting for authorization in the browser…
+Aguarde…	Please wait…
+Agudos · {0} dB	Treble · {0} dB
+Ajuste de BPM e encaixe aplicados; confira os marcadores na grade estimada.	BPM adjustment and snapping applied; check the markers on the estimated grid.
+Ajuste duração, pontos ou opções para continuar.	Adjust the duration, cue points or options to continue.
+Aleatório	Shuffle
+Alinhar batidas	Align beats
+Alterar capa	Change artwork
+Alternar mudo	Toggle mute
+Alternar ordem aleatória	Toggle shuffle
+Alternar repetição: desligada, fila, faixa	Cycle repeat: off, queue, track
+Analisando faixas…	Analyzing tracks…
+Animações da interface	Interface animations
+Ano / data	Year / date
+Anterior	Previous
+Aparência	Appearance
+Aparência cor de destaque matiz saturação brilho HEX roxo tema paleta vermelho	Appearance accent color hue saturation brightness HEX purple theme palette red
+Apenas a playlist e suas transições serão removidas. Os arquivos de música não serão alterados.	Only the playlist and its transitions will be removed. Music files will not be changed.
+Apenas favoritas	Favorites only
+Aplicando efeitos…	Applying effects…
+Aplicar	Apply
+Arquivos de áudio	Audio files
+Arraste o trecho para deslocar o ponto; clique ou arraste na visão geral para localizar outra região.	Drag the segment to move the cue; click or drag the overview to find another region.
+Artista	Artist
+Artista desconhecido	Unknown artist
+Artista do álbum	Album artist
+Artistas	Artists
+As transições personalizadas da playlist têm prioridade.	Custom playlist transitions take priority.
+Atalhos de reprodução	Playback shortcuts
+Atalhos teclado espaço play pausar Ctrl Shift S R volume faixa anterior próxima aleatória repetição F11 Esc tela cheia	Keyboard shortcuts space play pause Ctrl Shift S R volume previous next track shuffle repeat F11 Esc fullscreen
+Atividade confirmada · buscando capa online…	Activity confirmed · searching for artwork…
+Atividade confirmada · capa online	Activity confirmed · online artwork
+Atividade confirmada · capa online não encontrada	Activity confirmed · online artwork not found
+Atividade confirmada · logo do NickBar	Activity confirmed · NickBar logo
+Atividade confirmada · sem imagem	Activity confirmed · no artwork
+Atualizar	Refresh
+Atualizações	Updates
+Atualizações verificar GitHub release versão	Updates check GitHub release version
+Aumentar 	Increase 
+Aumentar / diminuir o volume	Increase / decrease volume
+Automático (idioma do sistema)	Automatic (system language)
+Autorização recebida. Volte ao NickBar.	Authorization received. Return to NickBar.
+BPM e fase estimados; ajuste manualmente quando necessário.	Estimated BPM and phase; adjust manually if needed.
+BPM entrada	Incoming BPM
+BPM saída	Outgoing BPM
+BPMs distantes demais para a faixa de velocidade disponível. Ajuste a interpretação do BPM (½× ou 2×), se necessário.	BPMs are too far apart for the available speed range. Adjust BPM interpretation (½× or 2×) if necessary.
+Backup exportado.	Backup exported.
+Barra de progresso ondulada	Wavy progress bar
+Barras	Bars
+Bass boost	Bass boost
+Biblioteca	Library
+Biblioteca nativa IPC indisponível: 	Native IPC library unavailable: 
+Biblioteca pasta backup exportar músicas	Library folder backup export songs
+Brilho	Brightness
+Brilho · {0}%	Brightness · {0}%
+Buffer IPC excedido	IPC buffer exceeded
+Buscar capas online	Find artwork online
+Buscar online	Search online
+Campo não suportado: {0}	Unsupported field: {0}
+Cancelar	Cancel
+Cancelar edição	Cancel editing
+Cancelar exportação	Cancel export
+Cancelar login	Cancel sign-in
+Capa	Artwork
+Capa da música	Song artwork
+Capa do álbum	Album artwork
+Capa incorporada	Embedded artwork
+Carregando etiquetas…	Loading tags…
+Carregando story…	Loading story…
+Catálogo	Catalog
+Clique no valor para restaurar a escala padrão.	Click the value to reset the default scale.
+Com o Rich Presence ativo, consulta título, artista e álbum no MusicBrainz e TheAudioDB. Não envia o arquivo de áudio ou a capa local.	When Rich Presence is enabled, searches title, artist and album on MusicBrainz and TheAudioDB. Does not upload audio or local artwork.
+Comentário	Comment
+Compartilha título, artista e dados técnicos com o Discord local.	Shares title, artist and technical details with the local Discord app.
+Compassos · 4 batidas (4/4 presumido)	Bars · 4 beats (assumed 4/4)
+Compositor	Composer
+Conectado ao Discord	Connected to Discord
+Conectado pelo Discord	Connected with Discord
+Conectado · aguardando reprodução	Connected · waiting for playback
+Conectado. O envio ao ranking online é opcional.	Connected. Online ranking submission is optional.
+Conectando ao Discord…	Connecting to Discord…
+Conexão IPC interrompida: 	IPC connection interrupted: 
+Configurações	Settings
+Confira os valores numéricos.	Check the numeric values.
+Confirmar 	Confirm 
+Consultando LRCLIB…	Searching LRCLIB…
+Consultando…	Searching…
+Conta	Account
+Conta Discord	Discord account
+Conta com exclusão pendente.	Account pending deletion.
+Conta · {0}	Account · {0}
+Contribuir para o ranking online	Contribute to the online ranking
+Cor de destaque	Accent color
+Cores da capa no fundo	Artwork colors in background
+Corte + fade out	Cut + fade out
+Corte central	Center cut
+Corte na saída	Cut outgoing track
+Criar nova playlist	Create new playlist
+Crossfade geral · desativado	Global crossfade · off
+Crossfade geral · {0} s	Global crossfade · {0} s
+Crossfade linear	Linear crossfade
+Ctrl + / Ctrl − · Ctrl 0 restaura a escala	Ctrl + / Ctrl − · Ctrl 0 resets scale
+Desativado	Off
+Descobrir	Discover
+Descrição	Description
+Diminuir 	Decrease 
+Discord Rich Presence	Discord Rich Presence
+Discord encerrou a conexão	Discord closed the connection
+Discord informou um erro de RPC	Discord reported an RPC error
+Discord local não encontrado. Abra o aplicativo do Discord.	Local Discord not found. Open the Discord app.
+Discord não confirmou a atividade	Discord did not confirm the activity
+Discord não confirmou o handshake	Discord did not confirm the handshake
+Discord recusou a atividade	Discord rejected the activity
+Discord recusou a imagem; usando fallback	Discord rejected the artwork; using fallback
+Duração	Duration
+Duração da transição	Transition duration
+Duração selecionada: {0} compassos	Selected length: {0} bars
+ENTRADA	INCOMING
+Eco na entrada	Incoming echo
+Eco na saída	Outgoing echo
+Editar 	Edit 
+Editar etiquetas	Edit tags
+Editar letra	Edit lyrics
+Editar playlist	Edit playlist
+Editar transição	Edit transition
+Efeito	Effect
+Embaralhar (Ctrl+Shift+S)	Shuffle (Ctrl+Shift+S)
+Encaixar na grade de batidas	Snap to beat grid
+Entrada {0}× · {1} BPM	Incoming {0}× · {1} BPM
+Entrar / sair da tela cheia	Enter / exit fullscreen
+Entrar com Discord	Sign in with Discord
+Envia título, artista e álbum das escutas qualificadas após ativar.	Sends title, artist and album of eligible plays after enabling.
+Envia título, artista e álbum das novas escutas qualificadas. Seu histórico local não é enviado.	Sends title, artist and album of new eligible plays. Your local history is not sent.
+Enviando atividade ao Discord…	Sending activity to Discord…
+Equalizador	Equalizer
+Equalizador de três bandas	Three-band equalizer
+Equalização	EQ
+Escala da interface	Interface scale
+Escolha um arquivo novo para evitar sobrescrever.	Choose a new file to avoid overwriting.
+Escolha uma faixa da biblioteca	Choose a track from your library
+Escolha uma pasta para adicionar suas músicas.	Choose a folder to add your songs.
+Escolher imagem	Choose image
+Escolher matiz	Select hue
+Espaço	Space
+Espectro de frequências	Frequency spectrum
+Espectrograma	Spectrogram
+Estéreo	Stereo
+Estúdio	Studio
+Estúdio e visualizador	Studio and visualizer
+Estúdio · efeitos ativos	Studio · effects active
+Etiqueta inválida	Invalid tag
+Excluir	Delete
+Excluir playlist	Delete playlist
+Excluir playlist?	Delete playlist?
+Expandir	Expand
+Expandir painel	Expand panel
+Expandir visualizador ao abrir	Expand visualizer on open
+Exportado: 	Exported: 
+Exportar backup da biblioteca	Export library backup
+Exportar com efeitos (WAV)	Export with effects (WAV)
+Exportação cancelada.	Export canceled.
+FFmpeg indisponível	FFmpeg unavailable
+Fade de 1 compasso	1-bar fade
+Fade in + corte	Fade in + cut
+Faixa anterior / próxima	Previous / next track
+Faixa desconhecida	Unknown track
+Falha de decodificação.	Decoding failed.
+Falha na exportação	Export failed
+Falha na exportação.	Export failed.
+Falha na prévia	Preview failed
+Fase = posição de referência da grade, não necessariamente o início de um compasso.	Phase = grid reference position, not necessarily the start of a bar.
+Fase entrada (ms)	Incoming phase (ms)
+Fase saída (ms)	Outgoing phase (ms)
+Fechar	Close
+Fechar fila	Close queue
+Fechar painel	Close panel
+Ferramentas de áudio	Audio tools
+Fila	Queue
+Fila do Estúdio	Studio queue
+Filtro	Filter
+Forma de onda da música; clique ou arraste para navegar	Song waveform; click or drag to seek
+Formatos (até 5; nenhum = todos)	Formats (up to 5; none = all)
+Fornecido por LRCLIB	Provided by LRCLIB
+Fornecido por PHY	Provided by PHY
+Foto de perfil do Discord	Discord profile picture
+Fundo animado	Animated background
+Gerenciar conta e participação online	Manage account and online participation
+Grade desconhecida	Unknown grid
+Grade parcial ou indisponível; ajuste BPM e fase manualmente.	Partial or unavailable grid; adjust BPM and phase manually.
+Gravando e verificando etiquetas…	Writing and checking tags…
+Graves	Bass
+Graves · {0} dB	Bass · {0} dB
+Gênero	Genre
+Gênero desconhecido	Unknown genre
+Gêneros	Genres
+Histórico do ranking local	Local ranking history
+IPC desconectado	IPC disconnected
+IPC fechado	IPC closed
+Idioma	Language
+Idioma da interface	Interface language
+Idioma linguagem tradução português inglês espanhol francês automático sistema	Language translation Portuguese English Spanish French automatic system
+Imagem do story	Story image
+Imagem inválida	Invalid image
+Imagem inválida ou muito grande.	Invalid image or too large.
+Imagens	Images
+Imagens JPEG e PNG	JPEG and PNG images
+Integrações	Integrations
+Integrações Discord Rich Presence compartilhar título artista capa online álbum música	Integrations Discord Rich Presence share title artist artwork online album music
+Inteligente	Smart
+Inteligente · 	Smart · 
+Interface e reprodução	Interface and playback
+Interface reprodução escala zoom tamanho fonte Ctrl + Ctrl - Ctrl 0 restaurar animações barra de progresso ondulada	Interface playback scale zoom size font Ctrl + Ctrl - Ctrl 0 reset animations wavy progress bar
+Lendo arquivos e etiquetas…	Reading files and tags…
+Letra encontrada. Salve para usar também em tela cheia.	Lyrics found. Save to also use them in fullscreen.
+Letra salva.	Lyrics saved.
+Letra sem sincronização	Unsynced lyrics
+Letra, LRC, TTML ou YAML	Lyrics, LRC, TTML or YAML
+Letras	Lyrics
+Letras e visualizador	Lyrics and visualizer
+Limpando atividade…	Clearing activity…
+Limpar	Clear
+Limpar pesquisa	Clear search
+Local	Local
+Login cancelado.	Sign-in canceled.
+Login não concluído. Verifique a autorização e o endereço de retorno.	Sign-in incomplete. Check the authorization and callback address.
+Login não configurado nesta compilação.	Sign-in is not configured in this build.
+Loop	Loop
+Loop A–B	A–B loop
+Marcadores de pico	Peak markers
+Marcar linha no tempo atual	Mark line at current time
+Matiz	Hue
+Matiz · {0}°	Hue · {0}°
+Maximizar ou restaurar	Maximize or restore
+Minimizar	Minimize
+Mono	Mono
+Mostra as linhas brancas que permanecem acima das barras.	Shows the white lines that remain above the bars.
+Mostrar capa ao lado	Show artwork beside panel
+Mostrar faixas completas	Show full tracks
+Mover para baixo	Move down
+Mover para cima	Move up
+Movimento suave das partículas do wallpaper. Desative para manter o efeito estático.	Smooth wallpaper particles. Disable to keep the effect static.
+Médios · {0} dB	Mid · {0} dB
+Músicas	Songs
+Na tela cheia, começa sem a capa ao lado.	Starts without the artwork beside it in fullscreen.
+Nenhum	None
+Nenhum arquivo de áudio encontrado na pasta.	No audio files found in this folder.
+Nenhum resultado.	No results.
+Nenhum story disponível.	No stories available.
+Nenhuma amostra de áudio decodificada.	No audio samples decoded.
+Nenhuma configuração encontrada.	No settings found.
+Nenhuma escuta contabilizada ainda.	No plays recorded yet.
+Nenhuma letra local disponível.	No local lyrics available.
+Nenhuma letra local encontrada.	No local lyrics found.
+Nenhuma música disponível para adicionar.	No songs available to add.
+Nenhuma música selecionada	No song selected
+Nenhuma pasta selecionada	No folder selected
+NickBar wallpaper	NickBar wallpaper
+Nome	Name
+Normal	Normal
+Nova playlist	New playlist
+Não foi encontrada uma letra.	No lyrics found.
+Não foi possível abrir a pasta de músicas.	Could not open the music folder.
+Não foi possível analisar o áudio	Could not analyze audio
+Não foi possível carregar os Stories.	Could not load Stories.
+Não foi possível conectar (HTTP {0}).	Could not connect (HTTP {0}).
+Não foi possível decodificar o trecho	Could not decode segment
+Não foi possível exportar. Escolha um nome de arquivo novo.	Could not export. Choose a new filename.
+Não foi possível gravar. O original foi preservado. Alguns formatos limitam os campos disponíveis.	Could not write. The original was preserved. Some formats limit available fields.
+Não foi possível ler as etiquetas.	Could not read tags.
+Não foi possível obter a letra.	Could not fetch lyrics.
+Não foi possível salvar a letra.	Could not save lyrics.
+Não foi possível salvar os dados locais.	Could not save local data.
+Não foi possível verificar.	Could not check.
+Não ouvidas há dias (0 = todas)	Not played for N days (0 = all)
+Número da faixa	Track number
+Número do disco	Disc number
+O idioma muda sem interromper a reprodução.	The language changes without interrupting playback.
+O original só será substituído após a validação da cópia.	The original is replaced only after the copy is validated.
+Oculta os controles e o cursor; mova o mouse para exibir novamente.	Hides the controls and cursor; move the mouse to reveal them.
+Ocultar controles automaticamente	Hide controls automatically
+Ocultar faixas completas	Hide full tracks
+Online	Online
+Opacidade	Opacity
+Opções	Options
+Opções da música	Song options
+Os resultados abrem no serviço original.	Results open in the original service.
+Ouvir prévia	Preview
+Paleta de saturação e brilho	Saturation and brightness palette
+Parar	Stop
+Participar do ranking online	Participate in online ranking
+Participação no ranking	Ranking participation
+Participação online ativada	Online participation enabled
+Participação online desativada	Online participation disabled
+Passa-alta em ambas	High-pass on both
+Passa-alta na entrada	Incoming high-pass
+Passa-alta na saída	Outgoing high-pass
+Passa-baixa em ambas	Low-pass on both
+Passa-baixa na entrada	Incoming low-pass
+Passa-baixa na saída	Outgoing low-pass
+Pausa programada às 	Pause scheduled for 
+Pausar	Pause
+Pausar prévia	Pause preview
+Perfil	Profile
+Personaliza apenas o fundo quando o tema completo está desativado.	Customizes only the background when the full theme is disabled.
+Período	Period
+Pesquisar	Search
+Pesquisar configurações	Search settings
+Pesquisar músicas	Search songs
+Pesquisar na biblioteca	Search library
+Pitch	Pitch
+Pitch acompanha a velocidade	Pitch follows speed
+Player em tela cheia	Fullscreen player
+Player em tela cheia (F11)	Fullscreen player (F11)
+Player tela cheia controles tecla esconder ocultar automaticamente inatividade tempo capa letras visualizador equalizador cores fundo abrir F11 tema completo adaptativo dinâmico paleta destaque álbum	Player fullscreen controls hide automatically inactivity time artwork lyrics visualizer equalizer colors background F11 adaptive album theme palette
+Playlist inteligente	Smart playlist
+Playlist inteligente · atualizada pelas regras	Smart playlist · updated by rules
+Playlists	Playlists
+Posição da música	Song position
+Potência constante	Constant power
+Potência igual	Equal power
+Predefinições	Presets
+Preparando prévia…	Preparing preview…
+Preparando transição…	Preparing transition…
+Preservar tonalidade	Preserve pitch
+Prévia independente · arquivo original preservado	Independent preview · original file preserved
+Prévia interrompida.	Preview stopped.
+Próxima	Next
+Próximo	Next
+Pulsação na entrada	Incoming pulse
+Pulsação na saída	Outgoing pulse
+Quadro IPC inválido	Invalid IPC frame
+Ranking	Ranking
+Ranking e privacidade	Ranking and privacy
+Ranking não configurado.	Ranking is not configured.
+Ranking privacidade histórico local conta participação online	Ranking privacy local history account online participation
+Registra novas escutas apenas neste computador.	Records new plays on this computer only.
+Remover	Remove
+Remover da fila	Remove from queue
+Remover da playlist	Remove from playlist
+Remover dos favoritos	Remove from favorites
+Repetir faixa (Ctrl+Shift+R)	Repeat track (Ctrl+Shift+R)
+Repetir fila (Ctrl+Shift+R)	Repeat queue (Ctrl+Shift+R)
+Repetição	Repeat
+Reproduzindo prévia.	Playing preview.
+Reproduzir	Play
+Reproduzir / pausar	Play / pause
+Reprodução	Playback
+Reprodução tempo retomar última faixa posição crossfade transições playlist timer descanso pausa	Playback time resume last track position crossfade transitions playlist sleep timer pause
+Restaurar	Reset
+Restaurar 	Reset 
+Restaurar efeitos	Reset effects
+Restaurar roxo padrão	Restore default purple
+Retomar última faixa	Resume last track
+Retorno inválido.	Invalid callback.
+Reverb	Reverb
+Rich Presence disponível no Windows	Rich Presence available on Windows
+Ritmo e sincronização	Tempo and synchronization
+SAÍDA	OUTGOING
+Sair da conta	Sign out
+Sair da tela cheia (Esc)	Exit fullscreen (Esc)
+Salvar	Save
+Salvar letra	Save lyrics
+Saturação	Saturation
+Saturação · {0}%	Saturation · {0}%
+Saída rápida	Quick exit
+Saída {0}× · {1} BPM	Outgoing {0}× · {1} BPM
+Selecionar todas	Select all
+Selecione faixas com duração conhecida.	Select tracks with known durations.
+Selecione uma música	Select a song
+Sem capa	No artwork
+Sem fase	No phase
+Serviço indisponível	Service unavailable
+Serviço retornou HTTP {0}	Service returned HTTP {0}
+Sessão encerrada.	Signed out.
+Sincronizada por frase	Line-synced
+Sincronizada por palavra	Word-synced
+Sincronizar BPM e batidas	Synchronize BPM and beats
+Slowed + Reverb	Slowed + Reverb
+Sobreposição	Overlap
+Sobreposição de 1 compasso	1-bar overlap
+Somente visualização de Stories nesta versão para PC.	Stories are view-only in this PC version.
+Somente visualização no PC.	View-only on PC.
+SoundCloud não configurado.	SoundCloud is not configured.
+Sped up	Sped up
+Stories	Stories
+Stories não configurados.	Stories are not configured.
+Story indisponível.	Story unavailable.
+Story publicado	Story published
+Sua biblioteca e as configurações de reprodução permanecem disponíveis mesmo sem login.	Your library and playback settings remain available without signing in.
+Suas músicas mais ouvidas · neste PC	Your most played songs · on this PC
+Suave	Smooth
+Tamanho	Size
+Tema completo pela capa	Full artwork theme
+Tempo até ocultar · {0} s	Hide after · {0} s
+Tempo e tom	Tempo and pitch
+Timer de descanso	Sleep timer
+Tocando agora	Now playing
+Tocar	Play
+Tocar a seguir	Play next
+Tom acompanha a velocidade (vinil)	Pitch follows speed (vinyl)
+Transição fora do trecho atual; reprodução normal.	Transition outside current segment; normal playback.
+Transição indisponível; reprodução normal.	Transition unavailable; normal playback.
+Transição personalizada	Custom transition
+Transição preparada	Transition ready
+Transição: {0}	Transition: {0}
+Transições entre abas, brilho do NickBar e mudanças de tela.	Tab transitions, NickBar glow and screen changes.
+Trecho indisponível	Segment unavailable
+Troca de graves central	Midpoint bass swap
+Troca de graves no fim	Bass swap at end
+Troca de graves no início	Bass swap at start
+Trocar posição de letras e visualizador	Swap lyrics and visualizer
+Trocar posição do Estúdio e visualizador	Swap Studio and visualizer
+Três bandas	Three bands
+Título	Title
+Usar música atual	Use current song
+Use a faixa atual ou adicione arquivos.	Use the current track or add files.
+Vaporwave	Vaporwave
+Velocidade	Speed
+Velocidade de reprodução	Playback speed
+Velocidade de reprodução: 	Playback speed: 
+Velocidade · 	Speed · 
+Ver story	View story
+Verificando…	Checking…
+Verificar no GitHub	Check on GitHub
+Visitante	Guest
+Visualizador	Visualizer
+Visualizador espectro espectrograma marcadores pico barras brancas expandir	Visualizer spectrum spectrogram peak markers white bars expand
+Visualizar	View
+Visão geral · {0}	Overview · {0}
+Você pode ouvir músicas sem uma conta.	You can listen without an account.
+Voltar	Back
+Volume	Volume
+Volume da faixa	Track volume
+Wallpaper	Wallpaper
+Wallpaper fundo imagem partículas opacidade remover animação	Wallpaper background image particles opacity remove animation
+Wallpaper orbit	Wallpaper orbit
+Waveform indisponível para este arquivo.	Waveform unavailable for this file.
+cartão	card
+cartões	cards
+erro de conexão	connection error
+{0} BPM efetivos	{0} effective BPM
+{0} dias	{0} days
+{0} escutas	{0} plays
+{0} faixas	{0} tracks
+{0} músicas	{0} songs
+{0} resultados	{0} results
+{0} selecionadas	{0} selected
+Álbum	Album
+Álbum desconhecido	Unknown album
+Álbuns	Albums
+É necessário conhecer o BPM e a fase de ambas as faixas.	BPM and phase must be known for both tracks.
+Última release: 	Latest release: 
+Barra de espaço	Spacebar
+{0} música	{0} song
+{0} faixa	{0} track
