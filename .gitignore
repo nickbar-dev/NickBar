@@ -29,3 +29,24 @@ lyrics-catalog/.wrangler/
 /app/release/
 /app/libs/discord_partner_sdk.aar
 /app/src/main/cpp/discord-sdk/
+
+# NickBar Desktop
+.kotlin/
+desktop/build/
+
+# Windows installers
+/NickBar-Instalador/output/
+*.exe
+*.msi
+
+# Generated distribution packages
+*.zip
+*.7z
+*.tar.gz
+
+# Windows temporary files
+Thumbs.db
+Desktop.ini
+
+# Dependencies
+node_modules/
