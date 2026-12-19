@@ -1,66 +1,75 @@
-# NickBar Desktop — versão experimental 0.3
+# NickBar Desktop
 
-O Android e o desktop permanecem em builds separados no mesmo repositório.
-O código Android, seus recursos, SDK e configurações versionadas foram preservados.
+Reprodutor de músicas locais para Windows, desenvolvido em Kotlin e Java com Compose Multiplatform. A primeira release pública é a v0.1.0, publicada em 19 de dezembro de 2026.
 
-## Executar no Windows x64
+[Release Desktop v0.1.0](https://github.com/nickbar-dev/NickBar/releases/tag/desktop-v0.1.0) · [Site oficial](https://nickbar-dev.github.io/) · [README principal](../README.md)
 
-1. Abra a pasta NickBar que contém gradlew.bat e a pasta desktop.
-2. Utilize a JBR/JDK 21 que já está configurada.
-3. Execute em PowerShell, sem precisar instalar Gradle globalmente:
+## Instalação
 
-    .\gradlew.bat -p desktop run
+A distribuição oficial destina-se ao Windows 10 e 11, x64. Há duas opções:
 
-A primeira execução baixa as dependências Compose, JavaCPP, FFmpeg e jaudiotagger.
-O FFmpeg embarcado é experimental; se falhar, o motor tenta FFmpeg no PATH e
-por último Java Sound para PCM. A saída inicial é PCM estéreo 44,1 kHz/16 bits,
-não bit-perfect. O terminal contém detalhes de erros de decodificação.
+- Instalador EXE: instalação para o usuário atual, com idioma selecionável e atalho opcional.
+- ZIP portátil: extraia todos os arquivos e abra `NickBar.exe`.
 
-## Recursos desta versão de desenvolvimento
+Ambas incluem o ambiente Java. O runtime, as bibliotecas e o executável precisam permanecer na mesma estrutura de diretórios. Os dados locais da versão Desktop são compartilhados entre essas duas distribuições no mesmo usuário do Windows, em `%LOCALAPPDATA%/NickBar/desktop` (além das preferências do aplicativo).
 
-- Biblioteca local com busca, ordenação, capas incorporadas e agrupamento por artistas, álbuns e gêneros.
-- Playlists locais persistidas em JSON, criação, renomeação, exclusão, inclusão e ordenação de músicas.
-- Player com fila, avanço automático, repetição de fila, embaralhamento na próxima fila, volume, busca temporal, barra ondulada.
-- Editor de transição com o modelo MixPlan compartilhado com Android: pontos de entrada/saída,
-  curvas, EQ, filtros, efeitos, repetição de trecho, BPM estimado/manual, velocidade e prévia WAV.
-- Preparação antecipada e aplicação de transições salvas durante a playlist; se a preparação falhar ou o
-  ponto já tiver passado, toca normalmente. O handoff reinicia o decodificador e pode ter pequena pausa.
-- Visualizador de bandas aproximadas de PCM, espectrograma, tela cheia com controles temporários e Escape.
-- Equalizador de três bandas no PCM.
-- Letras locais e LRC sincronizado por linha, busca explícita LRCLIB; edição em sidecar separado.
-- Edição de etiquetas e capa através de cópia temporária, verificação e troca atômica.
-- Estúdio nativo: velocidade, pitch, graves e agudos exportados em WAV, sem sobrescrever arquivos.
-- Configurações de cor personalizável, wallpaper e opacidade, verificação manual de releases GitHub.
-- Descobrir: pesquisa pública SoundCloud via worker existente e Audius; abre resultados no serviço.
-- Ranking público e stories oficiais em texto (sem conta administradora).
-- Rich Presence experimental via IPC local do Discord no Windows, opt-in/off por padrão;
-  envia título, artista e timestamps, logo e link do NickBar, limpa em pausa/desativação.
-  Não utiliza token de usuário ou credenciais de administrador.
+## Recursos
 
-## Limites importantes
+- Biblioteca local com pesquisa, ordenação, artistas, álbuns, gêneros, capas e playlists.
+- Player imersivo com modos de capa, letras, visualizador, espectrograma e Estúdio.
+- Letras sincronizadas por linha ou palavra conforme as marcações disponíveis, busca LRCLIB e edição manual.
+- Equalização, velocidade, tonalidade, efeitos em tempo real e exportação em WAV.
+- Mixagem de playlists com formas de onda, BPM estimado, grade de batidas, entrada/saída e prévia.
+- Editor de etiquetas e capas em formatos compatíveis.
+- Rich Presence e conta opcional do Discord, rankings locais e online.
+- Temas, cores da capa e idiomas português, inglês, espanhol e francês.
 
-O Android não foi alterado. O desktop NÃO é uma versão final com paridade integral:
-a faixa de análise de BPM é limitada aos trechos analisados e a grade representa espaçamento
-estimado, não downbeats verificados. O EQ tem três bandas e os filtros/efeitos são implementação
-desktop própria. A prévia de mixagem usa render PCM temporário; ainda não é engine DJ gapless.
-O Estúdio HTML original está incluído como recurso, mas ainda não está integrado à interface;
-o Estúdio nativo funciona por exportação, sem prévia em tempo real.
-A reprodução interna online e autenticação/conta do ranking, publicação, likes e mídia dos
-stories, edição de letras por palavra, integração Discord SDK oficial Windows e capas remotas
-do Discord não estão implementados. A verificação GitHub abre a release pública, não instala
-atualizações. Os endpoints de leitura usam somente origens públicas extraídas de gradle.properties.
-Não são exportadas senhas administrativas nem chave Supabase para o desktop.
+O Estúdio de efeitos foi desenvolvido em colaboração com PHY.
 
-## Validação
+## Desenvolvimento
 
-O download do Gradle neste ambiente falhou por DNS/rede. A compilação Compose e as
-dependências nativas precisam rodar no Windows. Foi feita verificação estrutural e de
-sintaxe Java usando entradas JavaCPP simuladas; testes de PCM usam FFmpeg local.
-O instalador ainda não é recomendado para publicação. Após validação:
+### Requisitos
 
-    .\gradlew.bat -p desktop packageExe
+- Windows x64 para compilar e empacotar a distribuição oficial.
+- JDK/JBR 21 e acesso à internet na primeira compilação.
+- Inno Setup 6.6 ou superior somente se for gerar o instalador personalizado.
 
-Antes de publicar, revisar segurança do backend, compatibilidade/licenças e distribuição
-do FFmpeg (https://ffmpeg.org/legal.html), JavaCPP e SDK do Discord.
-O ZIP mantém o SDK Android enviado pelo proprietário; não redistribua o SDK publicamente
-sem verificar os termos de distribuição.
+Clone o repositório completo. O build Desktop reutiliza arquivos compartilhados do diretório `app/`, sem depender de um emulador Android.
+
+A partir da raiz do projeto, execute no PowerShell:
+
+```powershell
+.\gradlew.bat -p desktop run
+```
+
+O Gradle Wrapper resolve as dependências do Compose, FFmpeg/JavaCPP e bibliotecas auxiliares. O Android continua em seu build independente.
+
+### Distribuição
+
+```powershell
+.\gradlew.bat -p desktop createDistributable
+```
+
+Resultado: `desktop/build/compose/binaries/main/app/NickBar/`.
+
+Para gerar um ZIP portátil com a pasta completa (exemplo da v0.1.0):
+
+```powershell
+Compress-Archive -Path ".\desktop\build\compose\binaries\main\app\NickBar" -DestinationPath ".\NickBar-Desktop-0.1.0-Windows-x64-Portable.zip" -Force
+```
+
+Para o instalador, abra `NickBar-Instalador/NickBar.iss` no Inno Setup Compiler e compile com Ctrl+F9. O EXE será criado em `NickBar-Instalador/output/`.
+
+Antes de cada release, teste as duas distribuições, atualize as versões do build e do instalador, preserve o AppId do Inno Setup e publique os arquivos na release com tag `desktop-vX.Y.Z`. Mantenha a etiqueta Latest na release Android até que os mecanismos de atualização estejam separados por plataforma.
+
+## Observações técnicas
+
+- A análise de BPM e o alinhamento de batidas são estimativas; ajuste manualmente quando necessário.
+- A reprodução utiliza o motor de áudio Desktop, e não há promessa de saída bit-perfect ou mixagem sem interrupções em todos os formatos.
+- A disponibilidade de capas externas, letras e integrações online depende dos serviços e da conexão.
+- Recursos e comportamentos podem diferir da versão Android. Não há distribuição oficial para outras arquiteturas ou sistemas operacionais nesta release.
+- Na v0.1.0, consulte a release Desktop diretamente para verificar atualizações: o botão de verificação genérico ainda aponta para a release principal do repositório.
+
+## Suporte
+
+Abra uma [issue](https://github.com/nickbar-dev/NickBar/issues) incluindo a versão do sistema, versão do aplicativo, passos e informações relevantes. Oculte dados pessoais, credenciais e caminhos privados dos logs antes de publicar.

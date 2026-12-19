@@ -1,14 +1,28 @@
 # NickBar
 
-O NickBar é um reprodutor de músicas locais para Android. Organize sua biblioteca, ouça os arquivos do aparelho offline e acompanhe letras sincronizadas. Se quiser compartilhar suas escutas, participe do ranking da comunidade.
+O NickBar é um reprodutor de músicas locais para Android e Windows, com biblioteca offline, letras sincronizadas, visualizadores de áudio, personalização da interface e integração opcional com o Discord. Cada plataforma possui sua própria interface, distribuição e numeração de versões.
 
-[Baixar o APK](https://github.com/nickbar-dev/NickBar/releases/latest) · [Site do NickBar](https://nickbar-dev.github.io/) · [Ranking](https://nickbar-dev.github.io/ranking.html) · [Discord da comunidade](https://discord.gg/uarXEFwGvX) · [Histórico de versões](https://github.com/nickbar-dev/NickBar/releases)
+[Site oficial](https://nickbar-dev.github.io/) · [Ranking da comunidade](https://nickbar-dev.github.io/ranking.html) · [Discord da comunidade](https://discord.gg/uarXEFwGvX) · [Histórico de versões](https://github.com/nickbar-dev/NickBar/releases)
+
+## Downloads
+
+| Plataforma | Requisitos | Download |
+| --- | --- | --- |
+| Android | Android 11 ou superior | [Última versão Android (APK)](https://github.com/nickbar-dev/NickBar/releases/latest) |
+| Windows — instalador | Windows 10/11, x64 | [NickBar Desktop v0.1.0 (.exe)](https://github.com/nickbar-dev/NickBar/releases/download/desktop-v0.1.0/NickBar-Desktop-0.1.0-Windows-x64-Setup.exe) |
+| Windows — portátil | Windows 10/11, x64 | [NickBar Desktop v0.1.0 (.zip)](https://github.com/nickbar-dev/NickBar/releases/download/desktop-v0.1.0/NickBar-Desktop-0.1.0-Windows-x64-Portable.zip) |
+
+[Notas da versão Desktop v0.1.0](https://github.com/nickbar-dev/NickBar/releases/tag/desktop-v0.1.0)
+
+O instalador é recomendado para uso normal. A distribuição portátil inclui o ambiente Java necessário e não exige instalação separada. Os arquivos **Source code** gerados pelo GitHub contêm o código-fonte, não o aplicativo portátil.
 
 ## Capturas de tela
 
 [Veja as telas do NickBar no site oficial](https://nickbar-dev.github.io/#capturas).
 
 ## Instalação e atualizações
+
+### Android
 
 O NickBar requer **Android 11 ou superior**.
 
@@ -20,7 +34,29 @@ O atualizador interno está disponível a partir da **v0.1.6**. A verificação 
 
 Se o atualizador interno apontar para o endereço antigo do GitHub, baixe o APK pela página de Releases e instale por cima da versão anterior, com a mesma assinatura, para preservar os dados do app.
 
-## Ranking e conta
+### Windows
+
+1. Baixe o instalador na tabela acima e siga as instruções do assistente. Escolha o idioma e, opcionalmente, a criação de um atalho na área de trabalho.
+2. Para usar a versão portátil, extraia o ZIP inteiro para uma pasta e execute `NickBar.exe`. Mantenha as bibliotecas e o runtime junto do executável.
+3. Abra a biblioteca do NickBar e selecione a pasta de músicas.
+
+A versão instalada e a portátil usam o mesmo armazenamento local de preferências e dados do Desktop; portátil aqui significa que não há necessidade de instalação, não que os dados sejam gravados exclusivamente na pasta do executável.
+
+As versões Android e Desktop são lançadas separadamente. Para atualizar o Windows, consulte a release com a tag `desktop-vX.Y.Z` e baixe a distribuição correspondente. O instalador não possui assinatura Authenticode nesta primeira release; preserve as verificações de segurança do Windows e baixe somente pelos canais oficiais.
+
+## Recursos do NickBar Desktop
+
+- Biblioteca musical por músicas, artistas, álbuns, gêneros e playlists.
+- Player imersivo com letras sincronizadas, visualizador de frequências, espectrograma e equalizador.
+- Ajuste de velocidade e tonalidade, temas personalizáveis e cores derivadas das capas.
+- Estúdio de efeitos em tempo real, desenvolvido em colaboração com PHY, e exportação de áudio.
+- Editor de etiquetas e capas; editor de transições de playlists com formas de onda, estimativa de BPM e alinhamento de batidas.
+- Discord Rich Presence, ranking local e participação opcional no ranking online.
+- Interface em português, inglês, espanhol e francês.
+
+Os recursos e os caminhos das configurações podem variar entre as plataformas. A documentação de uso abaixo descreve principalmente o Android. Consulte também o [guia de desenvolvimento Desktop](desktop/README.md).
+
+## Ranking e conta (Android)
 
 - **Mais escutadas no aparelho.** A contagem local mostra quais faixas você mais ouve, com pódio e uma lista numerada. A contagem começou na v0.1.6.
 - **Ranking da comunidade.** O [ranking público](https://nickbar-dev.github.io/ranking.html) mostra títulos, artistas e totais de reprodução dos **últimos 30 dias**. A consulta é aberta a visitantes.
@@ -29,7 +65,7 @@ Para contribuir com o ranking, abra **Configurações → Conta e ranking**, ent
 
 Desative a participação para interromper novos envios. A opção **Excluir conta do NickBar** remove a conta do ranking e as escutas enviadas. Seu histórico local, seus arquivos e sua conta do Discord ficam no lugar.
 
-## Recursos
+## Recursos do NickBar Android
 
 - **Biblioteca local.** Selecione até três pastas, busque faixas e salve a ordem da biblioteca. Compare possíveis duplicatas e edite etiquetas e capas nos formatos compatíveis. Crie playlists manuais ou inteligentes.
 - **Reprodução.** Organize a fila, ajuste a velocidade até 2× e escolha se o tom acompanha a velocidade. Use ReplayGain, temporizador de sono, repetição A–B e crossfade nas playlists compatíveis.
@@ -38,13 +74,13 @@ Desative a participação para interromper novos envios. A opção **Excluir con
 - **Discord Rich Presence.** Nas versões que incluem o SDK do Discord, pode mostrar no perfil a faixa em reprodução e detalhes de áudio.
 - **Backup.** Em **Configurações → Backup**, exporte ou importe playlists, regras das playlists inteligentes, letras manuais e ajustes de sincronia. Guarde uma cópia dos arquivos de áudio separadamente.
 
-## Descobrir músicas
+## Descobrir músicas (Android)
 
 Na barra inferior, abra **Descobrir** pela bússola. As buscas do Audius e do SoundCloud ficam em abas separadas. Use **Ouvir** para reproduzir as faixas disponíveis no player ou abra a publicação original. A disponibilidade de streaming varia por faixa.
 
 No **Audius**, o filtro **Somente com download** mostra as faixas com download público entre os resultados carregados. Novos downloads são salvos em `Music/NickBar/Audius/` e aparecem na biblioteca e em **Baixadas**. As versões WAV criadas no **Estúdio** ficam em `Music/NickBar/Custom Music/` e aparecem em **Músicas**. A integração com o SoundCloud é para escuta online, com crédito a quem publicou a faixa.
 
-## Letras sincronizadas
+## Letras sincronizadas (Android)
 
 O NickBar dá prioridade à letra salva manualmente, depois à letra embutida no áudio e ao arquivo de letra ao lado da faixa. Você também pode guardar os arquivos em **Configurações → Biblioteca → Pasta de letras**. Use o mesmo nome base do áudio, como `Minha Música.flac` e `Minha Música.lrc`. O app aceita LRC, TTML, Lyricsfile e TXT.
 
@@ -52,7 +88,19 @@ Na tela de letras, use **Editar letra** para colar um texto ou importar um arqui
 
 O NickBar tem [autorização do LRCLIB para integrar a API](https://lrclib.net/developers/authorizations/BHdlGWuV4ql8EGqyBbvs6FLAB9Ar-m-jyTqfqosgSak). Os direitos sobre as letras seguem as permissões de cada conteúdo. O crédito e o documento público também estão em **Configurações → Sobre o NickBar**.
 
+## Estrutura do repositório
+
+| Diretório | Conteúdo |
+| --- | --- |
+| `app/` | Aplicativo Android e recursos compartilhados |
+| `desktop/` | Aplicativo Desktop, em Kotlin/Java com Compose Multiplatform |
+| `NickBar-Instalador/` | Script Inno Setup e identidade visual do instalador Windows |
+| `cloudflare/` | Serviços e integrações online |
+| `lyrics-catalog/` | Catálogo de letras |
+
 ## Compilar o projeto
+
+### Android
 
 Abra o projeto no **Android Studio** com **JDK 17** e **Android SDK 35**, sincronize o Gradle e execute a variante `debug`. Você também pode compilar pelo terminal.
 
@@ -69,10 +117,42 @@ No Linux ou macOS, use `./gradlew`. O APK de teste fica em `app/build/outputs/ap
 
 Para distribuir uma atualização, aumente o `versionCode`, crie a tag `vX.Y.Z` com o mesmo número do `versionName` e mantenha a assinatura da versão anterior. Anexe o APK assinado e as notas de lançamento à release.
 
+### Desktop (Windows x64)
+
+Na raiz do repositório, use JDK 21 e execute:
+
+```powershell
+.\gradlew.bat -p desktop run
+```
+
+Para gerar a distribuição com o runtime e as bibliotecas necessários:
+
+```powershell
+.\gradlew.bat -p desktop createDistributable
+```
+
+A distribuição fica em `desktop/build/compose/binaries/main/app/NickBar/`. Para compilar o instalador, abra `NickBar-Instalador/NickBar.iss` no Inno Setup 6.6 ou superior, depois de gerar a distribuição.
+
+O Desktop utiliza partes do projeto Android durante a compilação. Mantenha o repositório inteiro, incluindo `app/`, ao compilar.
+
+### Publicação de versões
+
+- Android: tags `vX.Y.Z`, com APK assinado e numeração própria.
+- Desktop: tags `desktop-vX.Y.Z`, com instalador EXE e distribuição ZIP para Windows x64.
+- A etiqueta **Latest** deve continuar na release Android enquanto o atualizador mobile e os links existentes dependerem de `/releases/latest`.
+- Mantenha os arquivos de distribuição nos anexos das releases, não na árvore do código-fonte.
+
+## Créditos e integrações
+
+- **PHY:** colaboração no Estúdio de efeitos.
+- **LRCLIB:** fornecimento de letras quando encontradas pelo serviço.
+- **Discord:** integração Rich Presence e autenticação opcional para o ranking.
+- **Audius e SoundCloud:** integração com o catálogo de descoberta, conforme disponibilidade e suporte de cada plataforma.
+
 ## Comunidade, suporte e privacidade
 
 Entre no [Discord do NickBar](https://discord.gg/uarXEFwGvX) para tirar dúvidas, trocar ideias e sugerir melhorias.
 
-Para registrar um erro, abra uma [Issue no GitHub](https://github.com/nickbar-dev/NickBar/issues) com os passos para reproduzir o problema e o que aconteceu. Em **Configurações → Sobre o NickBar → Copiar informações do app**, você pode copiar a versão e o build do NickBar e a versão do Android. Se incluir capturas ou logs, oculte dados pessoais antes de publicar.
+Para registrar um erro, abra uma [Issue no GitHub](https://github.com/nickbar-dev/NickBar/issues) com os passos para reproduzir o problema e o que aconteceu. Informe a plataforma, a versão do NickBar, a versão do sistema operacional e os passos para reproduzir o problema. No Android, use **Configurações → Sobre o NickBar → Copiar informações do app** para copiar os dados da versão. Se incluir capturas ou logs, oculte dados pessoais antes de publicar.
 
 [Política de privacidade](https://nickbar-dev.github.io/privacidade.html) · [Termos de uso](https://nickbar-dev.github.io/termos.html)
